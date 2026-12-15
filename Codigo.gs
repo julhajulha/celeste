@@ -5,8 +5,8 @@ const SENHA = "ESCOLHA_UMA_SENHA";
 const ABA = "REGISTROS";
 const SORTEADOR_ID = "1DqxTQzoF6-YOa27nDKd2kVdISjKopLyntFxnbbjBb70";
 const FONTES = {
-  s100: "SORTEIOS!C2:C",
-  s60: "'SORTEIOS 60'!C2:C",
+  s100: "SORTEIOS!B2:C",
+  s60: "'SORTEIOS 60'!B2:C",
   loto: "'LOTOMANIA DADOS'!C2:C"
 };
 
@@ -110,9 +110,14 @@ function sorteios(i) {
   const r = FONTES[i.fonte];
   if (!r) throw new Error("Fonte desconhecida.");
   const v = SpreadsheetApp.openById(SORTEADOR_ID).getRange(r).getDisplayValues();
-  const out = [];
-  for (const x of v) { if (String(x[0]).trim() !== "") out.push(String(x[0])); }
-  return { valores: out };
+  const out = [], datas = [], comData = i.fonte !== "loto";
+  for (const x of v) {
+    const num = comData ? x[1] : x[0];
+    if (String(num).trim() === "") continue;
+    out.push(String(num));
+    if (comData) datas.push(String(x[0]));
+  }
+  return comData ? { valores: out, datas: datas } : { valores: out };
 }
 
 // ---- Novo sorteio: sorteia nas duas abas, como o menu da planilha ----
