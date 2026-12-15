@@ -51,6 +51,8 @@ function rodar(tool, i) {
   if (tool === "sortear") return sortear(i);
   if (tool === "loto_atualizar") return lotoAtualizar();
   if (tool === "pasta") return pasta(i);
+  if (tool === "fin_dados") return finDados();
+  if (tool === "fin_lancar") return finLancar(i);
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -299,4 +301,33 @@ function desfazerOrganizar() {
     }
     catch (e) { sh.getRange(k + 2, 7).setValue("erro ao devolver: " + e.message); }
   });
+}
+
+// ---- Finanças pessoais 2026 (planilha FINANÇAS PESSOAIS 2026) ----
+const FIN_ID = "1TI6neTBofo9wF1IRRDwJ8ZxqJbGA82GTQ5tuI3yPh9o";
+function finData(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, "America/Sao_Paulo", "yyyy-MM-dd");
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(v));
+  return m ? m[3] + "-" + m[2] + "-" + m[1] : "";
+}
+function finDados() {
+  const ss = SpreadsheetApp.openById(FIN_ID);
+  const ler = (aba, cols) => { const sh = ss.getSheetByName(aba), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, cols).getValues(); };
+  const lanc = ler("LANÇAMENTOS", 6).filter(r => r[0] !== "" && r[2] !== "").map(r => ({ d: finData(r[0]), desc: String(r[1]), v: +r[2] || 0, cat: String(r[3]), pf: String(r[4]), obs: String(r[5] || "") }));
+  const lh = ler("NU EMPRESAS (LH)", 4).filter(r => r[0] !== "" && r[2] !== "").map(r => ({ d: finData(r[0]), desc: String(r[1]), v: +r[2] || 0, cat: String(r[3]) }));
+  const cats = ler("CATEGORIAS", 2).filter(r => r[0]).map(r => ({ nome: String(r[0]), grupo: String(r[1]) }));
+  return { lanc, lh, cats, url: ss.getUrl() };
+}
+function finLancar(i) {
+  const p = String(i.data || "").split("-");
+  if (p.length !== 3 || !i.desc || !(+i.valor) || !i.cat) throw new Error("Preencha data, descrição, valor e categoria.");
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = SpreadsheetApp.openById(FIN_ID).getSheetByName("LANÇAMENTOS");
+    const col = sh.getRange("A:A").getValues();
+    let ult = col.length; while (ult > 1 && String(col[ult - 1][0]).trim() === "") ult--;
+    if (ult + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
+    sh.getRange(ult + 1, 1, 1, 6).setValues([[new Date(+p[0], +p[1] - 1, +p[2]), String(i.desc), +i.valor, String(i.cat), i.pf === "Fazenda" ? "Fazenda" : "Pessoal", String(i.obs || "")]]);
+    return { ok: true, linha: ult + 1 };
+  } finally { lock.releaseLock(); }
 }
