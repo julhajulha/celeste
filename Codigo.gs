@@ -57,6 +57,7 @@ function rodar(tool, i) {
   if (tool === "fin_dados") return finDados();
   if (tool === "fin_lancar") return finLancar(i);
   if (tool === "ervas") return ervasDados();
+  if (tool === "vacinas") return vacinasDados();
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -351,4 +352,14 @@ function ervasDados() {
   }));
   const aba = n => { const a = ss.getSheetByName(n); return a ? a.getDataRange().getDisplayValues() : []; };
   return { ervas, dosagens: aba("dosagens"), receitas: aba("receitas"), url: ss.getUrl() };
+}
+
+// ---- Saúde: carteira de vacinação (planilha "carteira de vacinacao" na pasta SAÚDE) ----
+const VACINAS_ID = "1scnKWskBSvJh8swMdDBpgZYJTuPaOE4HpPBdUyTOF5k";
+function vacinasDados() {
+  const sh = SpreadsheetApp.openById(VACINAS_ID).getSheets()[0];
+  const v = sh.getDataRange().getDisplayValues();
+  const vis = SpreadsheetApp.openById(VACINAS_ID).getSheetByName("VISAO");
+  const vv = vis ? vis.getDataRange().getDisplayValues().slice(1) : [];
+  return { linhas: v.slice(1).filter(r => String(r[0] || "").trim()), visao: vv };
 }

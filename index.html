@@ -70,6 +70,21 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 .gate h1{font-size:40px;margin:14px 0 4px}.gate p{color:#d9c3b0;margin:0 0 18px;font-size:15px}
 .gate input{text-align:center;background:#fbefe3;color:#2e1c11;border:0}.gate button{width:100%;margin-top:10px}
 .gate .err{color:#ffb38a}
+.sh-t{font-size:30px;margin:6px 0 14px}
+.sh-hero{display:flex;gap:16px;align-items:center;background:var(--navy);color:#f6eddc;border-radius:22px;padding:18px}
+.sh-ring{position:relative;flex:none;width:84px;height:84px}.sh-ring span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Josefin Sans',sans-serif;font-weight:700;font-size:26px;line-height:1}.sh-ring small{font-size:11px;font-weight:400;font-family:Figtree,sans-serif;margin-top:2px;opacity:.85}
+.sh-hero b{display:block;font-family:'Josefin Sans',sans-serif;font-size:24px;line-height:1.1;margin:2px 0 4px}.sh-hero span{font-size:15px;opacity:.9}.sh-k{text-transform:uppercase;letter-spacing:.08em;font-size:11px;opacity:.7}
+.sh-num{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 18px}.sh-num div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}.sh-num b{display:block;font-family:'Josefin Sans',sans-serif;font-size:28px;line-height:1.1}.sh-num small{color:var(--mut);font-size:13px}
+.sh-lista{display:grid;gap:10px}
+.sh-vb{display:flex;gap:12px;align-items:center;width:100%;border-radius:18px;padding:14px;text-align:left;font-weight:400;color:#f6eddc;min-height:76px}
+.sh-ic{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(246,237,220,.16);display:flex;align-items:center;justify-content:center;font-family:'Josefin Sans',sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em}
+.sh-vt{flex:1}.sh-vt b{display:block;font-family:'Josefin Sans',sans-serif;font-size:19px;line-height:1.15}.sh-vt small{display:block;font-size:13px;opacity:.8}
+.sh-lin{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.sh-seta{font-size:22px;opacity:.7;width:20px;text-align:center}.sh-dots{display:flex;gap:5px}.sh-dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(246,237,220,.7)}.sh-dots i.on{background:#f6eddc;border-color:#f6eddc}
+.sh-st{font-size:12px;padding:4px 10px;border-radius:20px;background:rgba(246,237,220,.16);white-space:nowrap}.sh-st.pend{background:#f6eddc;color:#3b2418;font-weight:600}.sh-st.alerta{background:#ffb38a;color:#3b2418;font-weight:600}
+.sh-tl{list-style:none;margin:8px 6px 4px 34px;padding:0 0 0 18px;border-left:2px solid var(--line)}.sh-tl li{position:relative;padding:6px 0 12px}.sh-tl li::before{content:'';position:absolute;left:-25px;top:11px;width:12px;height:12px;border-radius:50%;background:var(--rosa);border:2px solid var(--bg)}
+.sh-tl b{font-family:'Josefin Sans',sans-serif;font-size:17px;margin-right:8px}.sh-tl span{color:var(--mut);font-size:14px}.sh-tl small{display:block;color:var(--mut);font-size:13px}.sh-tl .sh-px{color:var(--rosa);font-weight:600}
+.sh-oc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}.sh-oc>small{display:block;color:var(--mut);font-size:13px;margin-top:10px}
+.sh-ocg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sh-olho{background:var(--trigo);border-radius:14px;padding:10px 12px}.sh-olho small{display:block;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em}.sh-olho b{display:block;font-family:'Josefin Sans',sans-serif;font-size:30px;line-height:1.1}.sh-olho span{font-size:13px}
 @media(max-width:420px){.f{grid-template-columns:minmax(0,1fr)}.top h1{font-size:28px}}
 </style>
 </head>
@@ -119,11 +134,11 @@ const ALQ=[
 ['Resultado',[['status','Situação','sel',['','fermentando','na geladeira','pronto','acabou']],['nota','Nota geral','stars'],['consideracoes','Considerações','area'],['proxima','Pra próxima vez','area']]]];
 const FILTROS=[['','Todas'],['Kombucha','Kombucha'],['Kefir','Kefir'],['Tintura','Tinturas'],['Conserva','Conservas'],['Licor','Licores'],['Molho','Molhos'],['Vinagre','Vinagres']];
 let draft=null,confirmDel=false,FIL='',CAL=null,BUSCA='';
-function route(){if(PUB)return{v:'ervas'};const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h==='financas')return{v:'fin'};if(h==='ervas')return{v:'ervas'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo|alq|uso)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo'||h==='novo-alq'||h==='novo-uso')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
+function route(){if(PUB)return{v:'ervas'};const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h==='financas')return{v:'fin'};if(h==='ervas')return{v:'ervas'};if(h==='saude')return{v:'saude'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo|alq|uso)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo'||h==='novo-alq'||h==='novo-uso')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 function header(sub){return`<header class="top"><div class="in">${LOGO}<div><h1>Celeste</h1>${sub?`<p>${esc(sub)}</p>`:''}</div><div class="st" id="st">${esc(status)}</div></div></header>`}
 const PASTAS={casa:'1gf4OipVoDoR2iI2FuiTHY_GR7237pQPz',saude:'11i_Y7QtUOAv-YZ7_Fomsp3ojhCn1nr0u',financas:'1-YYoYvpiiydFmWEeYkNINkA3l1Mpw_Qb',capoeira:'1fLSDMoTZMyYPUT5i7gHh6uaNhMKt3pAX',ervas:'1gMjyVYbdZDNJzb8QWGI_vVqZsCo7U6hZ',docs:'1rPPL7z71gklnebjaCeSw51I01je_4v_-',cv:'1F4zu93kFSAJz68ZPVcY767dAXxGgPgnM',comlh:'1OI6HR0aG-anmMA9oQKjWWmk7b1rci6vM',projetos:'1dJrOyMVOmlVi0twN1E0dfWtc39dReluv',cursos:'1g0J3QXM3IlJ2WFSl1tUiQaOYFrodPtu5'};
-function home(){const T=['Alquimias','Casa','Saúde','Finanças','Listas','Projetos pessoais','Capoeira','Ervas','Docs','Portfólio e CV','COM LH','Cursos'];const G={0:'alquimias',1:'pasta-'+PASTAS.casa,2:'pasta-'+PASTAS.saude,3:'financas',5:'projetos',6:'pasta-'+PASTAS.capoeira,7:'ervas',8:'pasta-'+PASTAS.docs,9:'pasta-'+PASTAS.cv,10:'pasta-'+PASTAS.comlh,11:'pasta-'+PASTAS.cursos};
+function home(){const T=['Alquimias','Casa','Saúde','Finanças','Listas','Projetos pessoais','Capoeira','Ervas','Docs','Portfólio e CV','COM LH','Cursos'];const G={0:'alquimias',1:'pasta-'+PASTAS.casa,2:'saude',3:'financas',5:'projetos',6:'pasta-'+PASTAS.capoeira,7:'ervas',8:'pasta-'+PASTAS.docs,9:'pasta-'+PASTAS.cv,10:'pasta-'+PASTAS.comlh,11:'pasta-'+PASTAS.cursos};
 return header('')+`<main class="wrap"><div class="tiles">${T.map((n,i)=>G[i]?`<button class="tile c${i%5}" data-go="${G[i]}"><h2>${n}</h2></button>`:`<button class="tile off c${i%5}" disabled><h2>${n}</h2></button>`).join('')}</div></main>`}
 function cureCard(q){const d=days(q.curaInicio),t=+q.curaDias||0;let m,pct=0;
 if(d==null)m='Preencha o início da cura';else if(t){pct=Math.min(100,Math.round(d/t*100));const r=t-d;const end=pd(q.curaInicio);end.setDate(end.getDate()+t);m=`${d} de ${t} dias · ${r>0?'falta'+(r===1?'':'m')+' '+r+' dia'+(r===1?'':'s')+' (pronto em '+String(end.getDate()).padStart(2,'0')+'/'+String(end.getMonth()+1).padStart(2,'0')+')':'pronto pra provar'}`}else m=`${d} dia${d===1?'':'s'} em cura`;
@@ -606,9 +621,48 @@ async function abrirPasta(id){app.innerHTML=pastaView(id,PC[id],PC[id]?'':'Abrin
   try{const d=await api('pasta',{id});d.pai=(PC[id]&&PC[id].pai)||PH[id]||'';PC[id]=d;if(route().id===id)app.innerHTML=pastaView(id,d,'')}
   catch(e){if(route().id===id)app.innerHTML=pastaView(id,PC[id],/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra abrir as pastas.':'Não consegui abrir: '+e.message)}}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-pai]');if(b){PH[b.dataset.go.slice(6)]=b.dataset.pai}},true);
+/* ---- Saúde: carteira de vacinação visual ---- */
+const VAC_ID='1scnKWskBSvJh8swMdDBpgZYJTuPaOE4HpPBdUyTOF5k',VAC_URL='https://docs.google.com/spreadsheets/d/'+VAC_ID+'/edit';
+const VMETA=[[/hepatite b/i,{tot:3,ic:'B'}],[/febre amarela/i,{vida:1,ic:'FA'}],[/pneumo/i,{tot:1,ic:'P'}],[/tr[ií]plice viral/i,{tot:1,ic:'TV'}],[/influenza|gripe/i,{anual:1,ic:'G'}],[/covid/i,{camp:1,ic:'C'}],[/\bdt\b|t[ée]tano|dtpa/i,{ref:1,ic:'T'}]];
+const SA={d:null,vis:null,docs:null,aberta:null,msg:''};
+const dBR=s=>{const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!m)return'';const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')};
+const brY=s=>{const d=pd(s);return d?d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}):''};
+const dCurta=s=>{const d=pd(s);return d?d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}).replace(/\./g,''):''};
+function vacGrupos(rows){const G={};rows.filter(r=>r&&String(r[0]||'').trim()).forEach(r=>{const n=String(r[0]).trim();(G[n]=G[n]||[]).push({nome:n,dose:r[1]||'',data:dBR(r[2]),lote:r[3]||'',local:r[4]||'',prox:dBR(r[5]),obs:r[6]||''})});
+  return Object.values(G).map(L=>{L.sort((a,b)=>(a.data||'').localeCompare(b.data||''));const meta=(VMETA.find(([re])=>re.test(L[0].nome))||[0,{}])[1];const ult=L[L.length-1];const prox=L.map(x=>x.prox).filter(Boolean).sort().pop()||'';
+    const n=L.length;let st,tom='ok';const fp=prox?-days(prox):null;
+    if(prox&&fp<0){st='atrasada';tom='alerta'}else if(meta.tot&&n<meta.tot){st=`falta ${n+1}ª dose`;tom='pend'}else if(meta.vida)st='vale pra vida toda';else if(meta.tot)st='esquema completo';else if(meta.ref&&prox)st='reforço em '+pd(prox).getFullYear();else if(meta.anual)st='anual · próxima campanha';else if(meta.camp)st='conforme campanha';else st='em dia';
+    return{nome:L[0].nome,L,ult,prox,meta,n,st,tom}}).sort((a,b)=>{const o=g=>g.tom==='alerta'?0:g.tom==='pend'?1:2;return o(a)-o(b)||(b.ult.data||'').localeCompare(a.ult.data||'')})}
+function anel(p){const r=34,c=2*Math.PI*r;return`<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${r}" fill="none" stroke="rgba(246,237,220,.18)" stroke-width="8"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="#f08a3c" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" transform="rotate(-90 42 42)"/></svg>`}
+function quando(s){const r=-days(s);if(r<0)return{n:-r,u:'dias de atraso'};if(r===0)return{n:'hoje',u:''};if(r<=120)return{n:r,u:r===1?'dia':'dias'};if(r<730)return{n:Math.round(r/30.44),u:'meses'};return{n:Math.round(r/365.25),u:'anos'}}
+function saudeView(){const G=SA.d?vacGrupos(SA.d):[];const prox=G.filter(g=>g.prox).sort((a,b)=>a.prox.localeCompare(b.prox));const h=prox[0];const tot=G.reduce((s,g)=>s+g.n,0),pend=G.filter(g=>g.tom!=='ok').length;
+  let hero='';if(h){const q=quando(h.prox),a=pd(h.ult.data),b=pd(h.prox),t=pd(today());const p=a&&b&&b>a?Math.max(.03,Math.min(1,(t-a)/(b-a))):0;const qual=h.meta.tot?`${h.n+1}ª dose`:h.meta.ref?'reforço':'próxima dose';
+    hero=`<div class="sh-hero"><div class="sh-ring">${anel(p)}<span>${q.n}<small>${q.u}</small></span></div><div><small class="sh-k">próxima vacina</small><b>${esc(h.nome)}</b><span>${esc(qual)} · ${esc(dCurta(h.prox))}</span></div></div>`}
+  const tile=(g,i)=>{const dots=g.meta.tot?Array.from({length:g.meta.tot},(_,k)=>`<i class="${k<g.n?'on':''}"></i>`).join(''):'';const ab=SA.aberta===g.nome;
+    return`<div class="sh-v ${ab?'ab':''}"><button class="sh-vb c${i%5}" data-vac="${esc(g.nome)}" aria-expanded="${ab}"><span class="sh-ic">${esc(g.meta.ic||g.nome[0])}</span><span class="sh-vt"><b>${esc(g.nome)}</b><small>${g.n} dose${g.n>1?'s':''} · última em ${esc(brY(g.ult.data))}</small><span class="sh-lin">${dots?`<span class="sh-dots">${dots}</span>`:''}<span class="sh-st ${g.tom}">${esc(g.st)}</span></span></span><span class="sh-seta">${ab?'−':'+'}</span></button>
+    ${ab?`<ol class="sh-tl">${[...g.L].reverse().map(x=>`<li><b>${esc(x.dose||'Dose')}</b><span>${esc(dCurta(x.data))}</span><small>${esc([x.lote?'lote '+x.lote:'',x.local].filter(Boolean).join(' · '))}</small>${x.prox?`<small class="sh-px">próxima: ${esc(dCurta(x.prox))}</small>`:''}${x.obs?`<small>${esc(x.obs)}</small>`:''}</li>`).join('')}</ol>`:''}</div>`};
+  const o=SA.vis,f=v=>{v=+String(v).replace(',','.')||0;return(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2).replace('.',',')},idade=o?Math.round(days(o.data)/30.44):0;
+  const olho=(l,a)=>!a?'':`<div class="sh-olho"><small>${l}</small><b>${f(a[0])}</b><span>cil ${f(a[1])} · ${a[2]}°</span></div>`;
+  const docs=SA.docs?SA.docs.arquivos.map(a=>`<a class="row" style="text-decoration:none;color:inherit" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="t">${esc(a.nome.replace(/\.(pdf|jpe?g|png)$/i,''))}</span><span class="pill">${ICO(a.tipo)}</span></a>`).join('')||'<p class="empty">Nenhum documento na pasta SAÚDE.</p>':'<p class="empty">Carregando…</p>';
+  return header('saúde')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><a class="lnk" style="color:var(--rosa);font-weight:600;text-decoration:none" href="${VAC_URL}" target="_blank" rel="noopener">Planilha</a> · <button class="lnk" data-go="pasta-${PASTAS.saude}">Arquivos</button></div>
+  <h2 class="sh-t">Carteira de vacinação</h2>${SA.msg?`<p class="note">${esc(SA.msg)}</p>`:''}
+  ${hero}
+  <div class="sh-num"><div><b>${G.length}</b><small>vacinas</small></div><div><b>${tot}</b><small>doses</small></div><div><b>${pend}</b><small>pendente${pend===1?'':'s'}</small></div></div>
+  <div class="sh-lista">${G.map(tile).join('')}</div>
+  <p class="note">Toque numa vacina pra ver as doses. Pra registrar uma nova, acrescente uma linha na planilha.</p>
+  <h2 class="sh-t" style="margin-top:34px">Visão</h2>
+  ${o?`<div class="sh-oc"><div class="sh-ocg">${olho('olho direito',o.od)}${olho('olho esquerdo',o.oe)}</div><small>Receita de ${esc(dCurta(o.data))} · ${esc(o.medico)} · há ${idade} meses${o.obs?' · '+esc(o.obs):''}</small></div>`:'<p class="empty">Sem receita registrada.</p>'}
+  <div class="sec"><h3>Documentos</h3>${docs}</div></main>`}
+function saudeBind(){app.querySelectorAll('[data-vac]').forEach(b=>b.onclick=()=>{SA.aberta=SA.aberta===b.dataset.vac?null:b.dataset.vac;const y=scrollY;app.innerHTML=saudeView();saudeBind();scrollTo(0,y)})}
+function saudeRender(){if(route().v!=='saude')return;const y=scrollY;app.innerHTML=saudeView();saudeBind();scrollTo(0,y)}
+function visParse(V){const r=(V||[]).filter(x=>x&&String(x[2]||'').trim());if(!r.length)return null;const ol=re=>{const x=r.find(y=>re.test(y[2]));return x?[x[3],x[4],x[5]]:null};return{data:dBR(r[0][0]),medico:r[0][1]||'',od:ol(/dir|od/i),oe:ol(/esq|oe/i),obs:r[0][6]||''}}
+async function abrirSaude(){if(!SA.d){try{const c=JSON.parse(localStorage.getItem('cel_vac')||'null');if(c){SA.d=c.linhas;SA.vis=visParse(c.visao)}}catch(e){}if(!SA.d){SA.d=[];SA.msg='Carregando a carteira…'}}
+  app.innerHTML=saudeView();saudeBind();window.scrollTo(0,0);
+  api('vacinas').then(d=>{if(d&&d.linhas){SA.d=d.linhas;SA.vis=visParse(d.visao);SA.msg='';try{localStorage.setItem('cel_vac',JSON.stringify(d))}catch(e){}saudeRender()}}).catch(e=>{if(!SA.d.length){SA.msg=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra mostrar as vacinas.':'Não consegui abrir a carteira: '+e.message;saudeRender()}});
+  api('pasta',{id:PASTAS.saude}).then(d=>{SA.docs=d;PC[PASTAS.saude]=d;saudeRender()}).catch(()=>{SA.docs={arquivos:[]};saudeRender()})}
 /* ---- telas ---- */
 function render(){const r=route();if(r.v!=='edit'){draft=null;confirmDel=false}
-if(r.v==='home')app.innerHTML=home();else if(r.v==='alq'){app.innerHTML=alq();alqBind()}else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else if(r.v==='pasta'){abrirPasta(r.id)}else if(r.v==='fin'){abrirFin();return}else if(r.v==='ervas'){abrirErvas();return}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
+if(r.v==='home')app.innerHTML=home();else if(r.v==='alq'){app.innerHTML=alq();alqBind()}else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else if(r.v==='pasta'){abrirPasta(r.id)}else if(r.v==='fin'){abrirFin();return}else if(r.v==='ervas'){abrirErvas();return}else if(r.v==='saude'){abrirSaude();return}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
 function bindEdit(r,{x,isP,isA,isU,list}){const K=r.k;const volta=()=>{if(isU){EV.aba='uso';EV.sel=null}go(isU?'ervas':'alquimias')};const fm=document.getElementById('fm');
 fm.addEventListener('input',rend);
 app.querySelectorAll('[data-stars]').forEach(g=>g.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;x[g.dataset.stars]=+b.dataset.n;g.querySelectorAll('button').forEach(s=>s.classList.toggle('on',+s.dataset.n<=x[g.dataset.stars]))}));
