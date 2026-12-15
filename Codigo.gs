@@ -53,6 +53,7 @@ function rodar(tool, i) {
   if (tool === "pasta") return pasta(i);
   if (tool === "fin_dados") return finDados();
   if (tool === "fin_lancar") return finLancar(i);
+  if (tool === "ervas") return ervasDados();
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -330,4 +331,20 @@ function finLancar(i) {
     sh.getRange(ult + 1, 1, 1, 6).setValues([[new Date(+p[0], +p[1] - 1, +p[2]), String(i.desc), +i.valor, String(i.cat), i.pf === "Fazenda" ? "Fazenda" : "Pessoal", String(i.obs || "")]]);
     return { ok: true, linha: ult + 1 };
   } finally { lock.releaseLock(); }
+}
+
+// ---- Ervas (planilha ERVAS no Drive) ----
+const ERVAS_ID = "15zAxoiKxF2GnRsrHmLbV8rKgvL6X8Rb4gezAUX_uJ-0";
+function ervasDados() {
+  const ss = SpreadsheetApp.openById(ERVAS_ID);
+  const sh = ss.getSheetByName("ERVAS");
+  const v = sh.getDataRange().getDisplayValues();
+  const cab = v[1] || [];
+  const ervas = v.slice(2).filter(r => String(r[1] || "").trim()).map(r => ({
+    cient: /^\d+$/.test(r[0].trim()) ? "" : r[0].trim(), nome: r[1].trim(), outros: /^\d+$/.test(r[2].trim()) ? "" : r[2].trim(),
+    ativo: r[3].trim(), preparo: r[4].trim(), obs: r[5].trim(),
+    usos: cab.map((c, k) => k > 5 && String(r[k] || "").trim() ? String(c).trim() : "").filter(Boolean)
+  }));
+  const aba = n => { const a = ss.getSheetByName(n); return a ? a.getDataRange().getDisplayValues() : []; };
+  return { ervas, dosagens: aba("dosagens"), receitas: aba("receitas"), url: ss.getUrl() };
 }
