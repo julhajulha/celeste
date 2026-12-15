@@ -35,6 +35,7 @@ function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents || "{}");
     if (req.tool === "ervas_pub") { const d = ervasDados(); delete d.url; out = { ok: true, payload: d }; }
+    else if (req.tool === "exame_upload") { out = { ok: true, payload: exameUpload(req) }; }
     else {
     if (String(req.k || "") !== SENHA) throw new Error("Senha errada.");
     out = { ok: true, payload: rodar(req.tool, req.input || {}) };
@@ -58,6 +59,7 @@ function rodar(tool, i) {
   if (tool === "fin_lancar") return finLancar(i);
   if (tool === "ervas") return ervasDados();
   if (tool === "vacinas") return vacinasDados();
+  if (tool === "saude") return saudeDados();
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -363,4 +365,25 @@ function vacinasDados() {
   const vis = SpreadsheetApp.openById(VACINAS_ID).getSheetByName("VISAO");
   const vv = vis ? vis.getDataRange().getDisplayValues().slice(1) : [];
   return { linhas: v.slice(1).filter(r => String(r[0] || "").trim()), visao: vv };
+}
+
+// ---- Saúde: exames (PDFs na pasta SAÚDE / EXAMES) ----
+const EXAMES_PASTA = "1YrGFIEFiLOaqjXZZhfleFKKjGM9pq6er";
+// Chave temporária só pra subir PDFs de exames pra pasta EXAMES (não lê nada). Deixe vazia quando não estiver usando.
+const CHAVE_EXAMES = "";
+function exameUpload(req) {
+  if (!CHAVE_EXAMES || String(req.chave || "") !== CHAVE_EXAMES || new Date() > new Date("2026-12-31T23:59:59-03:00")) throw new Error("Chave de exames inválida.");
+  const nome = String(req.nome || "").replace(/[\\/:*?"<>|]/g, "").slice(0, 150);
+  if (!nome || !req.b64) throw new Error("Faltou o arquivo.");
+  const pasta = DriveApp.getFolderById(EXAMES_PASTA);
+  const ja = pasta.getFilesByName(nome);
+  if (ja.hasNext()) { const f = ja.next(); return { id: f.getId(), url: f.getUrl(), existia: true }; }
+  const f = pasta.createFile(Utilities.newBlob(Utilities.base64Decode(req.b64), "application/pdf", nome));
+  return { id: f.getId(), url: f.getUrl() };
+}
+// Abas EXAMES, VALORES e MEDICOS da planilha CELESTE
+function saudeDados() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ler = n => { const sh = ss.getSheetByName(n); if (!sh || sh.getLastRow() < 2) return []; const v = sh.getDataRange().getDisplayValues(); const c = v[0]; return v.slice(1).filter(r => r.some(x => String(x).trim())).map(r => { const o = {}; c.forEach((k, i) => o[k] = r[i]); return o; }); };
+  return { exames: ler("EXAMES"), valores: ler("VALORES"), medicos: ler("MEDICOS"), pasta: "https://drive.google.com/drive/folders/" + EXAMES_PASTA };
 }
