@@ -19,11 +19,16 @@ function doGet() {
   return ContentService.createTextOutput("Celeste ok");
 }
 
-// Busca os resultados novos da Lotomania todo dia, entre 22h e 23h.
+// Gatilhos diários: Lotomania entre 22h e 23h; sorteio de 1000 números entre 9h e 10h.
 function instalarGatilho() {
-  const ja = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "lotoAtualizar");
-  if (!ja) ScriptApp.newTrigger("lotoAtualizar").timeBased().everyDays(1).atHour(22).create();
+  const fs = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
+  if (fs.indexOf("lotoAtualizar") < 0) ScriptApp.newTrigger("lotoAtualizar").timeBased().everyDays(1).atHour(22).create();
+  if (fs.indexOf("sortearDiario") < 0) ScriptApp.newTrigger("sortearDiario").timeBased().everyDays(1).atHour(9).nearMinute(0).create();
 }
+
+// Sorteio automático do dia: 1000 números em cada aba (0 a 100 e 1 a 60).
+const SORTEIO_DIARIO = 1000;
+function sortearDiario() { sortear({ qtd: SORTEIO_DIARIO }); }
 
 function doPost(e) {
   let out;
@@ -112,7 +117,7 @@ function sorteios(i) {
 
 // ---- Novo sorteio: sorteia nas duas abas, como o menu da planilha ----
 function sortear(i) {
-  const qtd = Math.max(1, Math.min(500, Math.floor(+i.qtd || 1)));
+  const qtd = Math.max(1, Math.min(1000, Math.floor(+i.qtd || 1)));
   const ss = SpreadsheetApp.openById(SORTEADOR_ID);
   const cfg = ss.getSheetByName("CONFIG");
   const min = cfg ? (+cfg.getRange("B3").getValue() || 1) : 1;
