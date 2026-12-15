@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Celeste</title>
+<meta name="theme-color" content="#3b2418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Celeste">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6eddc,#17110c);--ink:light-dark(#2e1c11,#f3e6cf);--mut:light-dark(#7a6250,#bfa98f);--cac:#3b2418;--card:light-dark(#fbf5ea,#22180f);--line:light-dark(#e6d6bb,#3d2c1f);--rosa:light-dark(#d4651c,#f08a3c);--trigo:light-dark(#ead9b8,#4a3523);--navy:#1b2a4a;--frio:light-dark(#1b2a4a,#8fa6d6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Josefin Sans',Figtree,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--trigo);font-weight:600}
+button.pri{background:var(--rosa);color:#fff}button.lnk{background:none;padding:0 6px;color:var(--rosa)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--rosa);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px calc(48px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:var(--cac);color:#fbefe3;padding:calc(22px + env(safe-area-inset-top)) 16px 26px}.top .in{max-width:760px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.top img{width:56px;height:56px;border-radius:14px;flex:none}
+.top h1{font-size:34px}.top p{margin:2px 0 0;color:#d9c3b0;font-size:14px}
+.st{margin-left:auto;font-size:13px;color:#d9c3b0;text-align:right}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+.tile{border:0;border-radius:22px;padding:18px;min-height:120px;display:flex;align-items:flex-end;text-align:left;font-weight:400;color:#f6eddc}
+.tile h2{font-size:22px}.tile.off{opacity:.62;cursor:default}.c0{background:#b5532a}.c1{background:var(--navy)}.c2{background:#6b3f24}.c3{background:#d4651c}.c4{background:#4a3523}@media(min-width:600px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bar{display:flex;align-items:center;gap:8px;margin:18px 0 8px;flex-wrap:wrap}
+.bar h2{font-size:26px;margin-right:auto}
+.sec{margin-top:26px}.sec>h3{font-size:19px;margin-bottom:10px}
+.cure{display:grid;gap:10px}
+.cc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;font-weight:400;display:block;width:100%}
+.cc b{font-family:'Josefin Sans',sans-serif;font-size:19px}.cc .m{color:var(--mut);font-size:14px}
+.pg{height:8px;border-radius:8px;background:var(--line);margin-top:10px;overflow:hidden}.pg i{display:block;height:100%;background:var(--rosa)}
+.row{display:flex;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);width:100%;background:none;border-radius:0;text-align:left;font-weight:400;min-height:56px}
+.row .d{color:var(--mut);font-size:14px;white-space:nowrap;width:5.2em}.row .t{flex:1}.row .t small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;padding:3px 9px;border-radius:20px;background:var(--trigo);white-space:nowrap}.pill.curando{background:var(--rosa);color:#fff}
+.empty{color:var(--mut);font-size:15px;padding:10px 4px}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:14px 14px 4px;margin:16px 0;background:var(--card)}
+legend{font-family:'Josefin Sans',sans-serif;font-weight:600;font-size:18px;padding:0 6px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+label{display:block;margin-bottom:12px;font-size:14px;color:var(--mut)}label.w{grid-column:1/-1}
+input,select,textarea{display:block;width:100%;margin-top:4px;font-size:16px;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:92px;resize:vertical;line-height:1.45}
+.stars{display:flex;gap:4px;margin-top:4px}.stars button{background:none;padding:0;min-width:40px;font-size:28px;color:var(--line)}.stars button.on{color:var(--rosa)}
+.calc{font-size:14px;color:var(--ink);background:var(--trigo);border-radius:10px;padding:8px 11px;margin-bottom:12px;grid-column:1/-1}
+.log{list-style:none;padding:0;margin:0 0 10px}.log li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}.log li span{color:var(--mut);white-space:nowrap}
+.acts{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.conf{background:var(--card);border:1px solid var(--rosa);border-radius:14px;padding:12px;margin-top:10px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.gate{position:fixed;inset:0;background:var(--cac);color:#fbefe3;display:none;align-items:center;justify-content:center;padding:24px;z-index:9}
+.gate.on{display:flex}.gate form{width:min(340px,100%);text-align:center}.gate img{width:96px;height:96px;border-radius:24px}
+.gate h1{font-size:40px;margin:14px 0 4px}.gate p{color:#d9c3b0;margin:0 0 18px;font-size:15px}
+.gate input{text-align:center;background:#fbefe3;color:#2e1c11;border:0}.gate button{width:100%;margin-top:10px}
+.gate .err{color:#ffb38a}
+@media(max-width:420px){.f{grid-template-columns:minmax(0,1fr)}.top h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><form id="gf"><img src="icone-192.png" alt=""><h1>Celeste</h1><p id="gmsg">Digite sua senha. Só precisa fazer isso uma vez neste aparelho.</p><input id="gpin" type="password" autocomplete="current-password" aria-label="Senha"><button class="pri" type="submit">Entrar</button></form></div>
+<div id="app"></div>
+<script>
+{
+/* ---- conexão com a planilha (Apps Script) ---- */
+const API="https://script.google.com/macros/s/AKfycbzODT3Yz0QUOX5DCH2-wBk-M0ecmqAgoVHxjvNoozqBgKVpi4WomdaQ53U_7dVOwL6G/exec";
+const senha=()=>{try{return localStorage.getItem("cel_senha")||""}catch(e){return window._s||""}};
+async function api(tool,input){let r;
+  try{r=await fetch(API,{method:"POST",body:JSON.stringify({k:senha(),tool,input:input||{}})})}catch(e){throw new Error("Sem internet ou a planilha não respondeu.")}
+  let j;try{j=await r.json()}catch(e){throw new Error("A planilha respondeu de um jeito estranho.")}
+  if(!j.ok){if(/Senha errada/.test(j.erro)){try{localStorage.removeItem("cel_senha")}catch(e){}pedirSenha("Senha errada. Tenta de novo.")}throw new Error(j.erro)}
+  return j.payload}
+
+const app=document.getElementById('app');
+let S={paes:[],queijos:[]};try{const l=JSON.parse(localStorage.getItem('cel_dados')||'null');if(l)S=l}catch(e){}
+let status='';
+const guarda=()=>{try{localStorage.setItem('cel_dados',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const br=s=>{const d=pd(s);return d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'):'sem data'};
+const days=s=>{const d=pd(s);return d?Math.floor((pd(today())-d)/864e5):null};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const LOGO='<img src="icone-192.png" alt="">';
+const PAO=[
+['Básico',[['data','Data','date'],['receita','Receita','text'],['ingredientes','Ingredientes (quantidade antes do item)','area'],['alteracoes','Alterações na receita desta vez','area']]],
+['Massa',[['fermento','Fermento (tipo e quantidade)','text'],['hidratacao','Hidratação (%)','num'],['sementes','Grãos e sementes','text'],['farinhas','Farinhas e proporção','text'],['autolise','Autólise (min)','num'],['sova','Sova / dobras','text']]],
+['Fermentação',[['ferm1','1ª fermentação (h)','num'],['tempAmb','Temperatura ambiente (°C)','num'],['ferm2','2ª fermentação (h)','num'],['geladeira','Retardo na geladeira (h)','num']]],
+['Forno',[['fornoTemp','Temperatura (°C)','num'],['fornoTempo','Tempo (min)','num'],['vapor','Vapor / panela','sel',['','Panela tampada','Vapor','Sem vapor']],['forma','Forma / formato','text']]],
+['Resultado',[['nota','Nota geral','stars'],['crescimento','Crescimento','text'],['miolo','Miolo','text'],['casca','Casca','text'],['sabor','Sabor','text'],['consideracoes','Considerações quando pronto','area'],['proxima','Pra próxima vez','area']]]];
+const QJ=[
+['Básico',[['tipo','Tipo de queijo','text'],['leite','Leite','sel',['Cabra','Vaca','Misto']],['litros','Leite (litros)','num'],['data','Data de fabricação','date'],['tratamento','Leite','sel',['','Cru','Pasteurizado lento (65 °C / 30 min)','Pasteurizado rápido','Outro']]]],
+['Coagulação',[['cultura','Fermento / cultura','text'],['cultQtd','Quantidade de cultura','text'],['cloreto','Cloreto de cálcio (ml)','num'],['coalho','Coalho (ml)','num'],['tempCoag','Temperatura (°C)','num'],['tempoCoag','Tempo até o ponto (min)','num']]],
+['Massa',[['corte','Corte (tamanho do grão)','text'],['mexedura','Mexedura (min)','num'],['cozimento','Cozimento da massa (°C)','num'],['dessoragem','Dessoragem / enformagem','text'],['prensa','Prensagem (peso e tempo)','text'],['viragens','Viragens','text']]],
+['Salga',[['salga','Método','sel',['','Salmoura','Sal seco','Sal na massa']],['salgaDet','Concentração e tempo','text'],['peso','Peso final (g)','num']]],
+['Cura',[['status','Situação','sel',['fresco','curando','pronto','consumido']],['curaInicio','Início da cura','date'],['curaDias','Dias de cura previstos','num'],['ambiente','Temperatura / umidade','text'],['cuidados','Cuidados (lavar, untar, virar…)','text']]],
+['Resultado',[['nota','Nota geral','stars'],['textura','Textura','text'],['sabor','Sabor','text'],['casca','Casca','text'],['consideracoes','Considerações quando pronto','area'],['proxima','Pra próxima vez','area']]]];
+let draft=null,confirmDel=false;
+function route(){const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};const m=h.match(/^(pao|queijo)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
+function go(h){if(location.hash==='#'+h)render();else location.hash=h}
+function header(sub){return`<header class="top"><div class="in">${LOGO}<div><h1>Celeste</h1>${sub?`<p>${esc(sub)}</p>`:''}</div><div class="st" id="st">${esc(status)}</div></div></header>`}
+function home(){const T=['Alquimias','Casa','Saúde','Finanças','Listas','Projetos pessoais','Capoeira','Ervas','Docs','Portfólio e CV'];const G={0:'alquimias',5:'projetos'};
+return header('')+`<main class="wrap"><div class="tiles">${T.map((n,i)=>G[i]?`<button class="tile c${i%5}" data-go="${G[i]}"><h2>${n}</h2></button>`:`<button class="tile off c${i%5}" disabled><h2>${n}</h2></button>`).join('')}</div></main>`}
+function cureCard(q){const d=days(q.curaInicio),t=+q.curaDias||0;let m,pct=0;
+if(d==null)m='Preencha o início da cura';else if(t){pct=Math.min(100,Math.round(d/t*100));const r=t-d;const end=pd(q.curaInicio);end.setDate(end.getDate()+t);m=`${d} de ${t} dias · ${r>0?'falta'+(r===1?'':'m')+' '+r+' dia'+(r===1?'':'s')+' (pronto em '+String(end.getDate()).padStart(2,'0')+'/'+String(end.getMonth()+1).padStart(2,'0')+')':'pronto pra provar'}`}else m=`${d} dia${d===1?'':'s'} em cura`;
+return`<button class="cc" data-go="queijo-${esc(q.id)}"><b>${esc(q.tipo||'Queijo')}</b> <span class="m">· ${esc(q.leite||'')}</span><div class="m">${esc(m)}</div><div class="pg"><i style="width:${pct}%"></i></div></button>`}
+function alq(){const cur=S.queijos.filter(q=>q.status==='curando');
+const qs=[...S.queijos].sort((a,b)=>(b.data||'').localeCompare(a.data||''));const ps=[...S.paes].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+return header('alquimias')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div>
+<div class="sec"><h3>Queijos em cura</h3><div class="cure">${cur.length?cur.map(cureCard).join(''):'<p class="empty">Nenhum queijo em cura agora.</p>'}</div></div>
+<div class="sec"><div class="bar"><h2>Pães</h2><button class="pri" data-go="novo-pao">+ Fornada</button></div>
+${ps.length?ps.map(p=>`<button class="row" data-go="pao-${esc(p.id)}"><span class="d">${br(p.data)}</span><span class="t">${esc(p.receita||'Pão')}<small>${esc(p.alteracoes||p.consideracoes||'')}</small></span><span class="pill">${p.nota?'★'.repeat(p.nota):'—'}</span></button>`).join(''):'<p class="empty">Nenhuma fornada ainda. Toque em + Fornada na próxima vez que fizer o multigrãos.</p>'}</div>
+<div class="sec"><div class="bar"><h2>Queijos</h2><button class="pri" data-go="novo-queijo">+ Queijo</button></div>
+${qs.map(q=>`<button class="row" data-go="queijo-${esc(q.id)}"><span class="d">${br(q.data)}</span><span class="t">${esc(q.tipo||'Queijo')}<small>${esc([q.leite,q.litros?q.litros+' L':'',q.peso?q.peso+' g':''].filter(Boolean).join(' · '))}</small></span><span class="pill ${q.status==='curando'?'curando':''}">${esc(q.status||'')}</span></button>`).join('')}</div></main>`}
+function field([k,l,t,o],x){const v=x[k]??'';
+if(t==='area')return`<label class="w">${l}<textarea data-f="${k}">${esc(v)}</textarea></label>`;
+if(t==='sel')return`<label>${l}<select data-f="${k}">${o.map(a=>`<option ${a===v?'selected':''} value="${esc(a)}">${esc(a||'—')}</option>`).join('')}</select></label>`;
+if(t==='stars')return`<label class="w">${l}<span class="stars" data-stars="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=(+v||0)?'on':''}" aria-label="${n} estrela${n>1?'s':''}">★</button>`).join('')}</span></label>`;
+return`<label>${l}<input data-f="${k}" type="${t==='num'?'number':t}" ${t==='num'?'inputmode="decimal" step="any"':''} value="${esc(v)}"></label>`}
+function edit(r){const isP=r.k==='pao',list=isP?S.paes:S.queijos;let x=r.id?list.find(i=>i.id===r.id):draft;
+if(!x){x=draft=isP?{receita:'Pão multigrãos',data:today()}:{leite:'Cabra',data:today(),status:'fresco'}}
+const sch=isP?PAO:QJ;const titulo=r.id?(isP?(x.receita||'Pão'):(x.tipo||'Queijo')):(isP?'Nova fornada':'Novo queijo');
+let html=header(isP?'fornada de pão':'lote de queijo')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="alquimias">‹ Alquimias</button></div><h2 style="font-size:30px">${esc(titulo)}</h2><form id="fm">`;
+for(const[s,fs]of sch){html+=`<fieldset><legend>${s}</legend><div class="f">${fs.map(f=>field(f,x)).join('')}${!isP&&s==='Salga'?'<div class="calc" id="rend"></div>':''}</div></fieldset>`}
+if(!isP){const lg=x.diario||[];html+=`<fieldset><legend>Diário de cura</legend><ul class="log">${lg.length?lg.map((e,i)=>`<li><span>${br(e.d)}</span><b style="font-weight:400;flex:1">${esc(e.n)}</b><button type="button" class="lnk" data-dl="${i}" aria-label="Apagar anotação">×</button></li>`).join(''):'<li><span>Nenhuma anotação ainda</span></li>'}</ul><div class="f"><label>Data<input id="ld" type="date" value="${today()}"></label><label>O que fez / observou<input id="ln" placeholder="virei, lavei com salmoura…"></label></div><button type="button" id="ladd" style="margin-bottom:12px">+ Anotar no diário</button></fieldset>`}
+html+=`<div class="acts"><button class="pri" type="submit">Salvar</button>${r.id?`<button type="button" id="dup">Nova a partir desta</button><button type="button" class="lnk" id="del">Apagar</button>`:''}</div>${confirmDel?`<div class="conf">Apagar este registro de vez? <button type="button" class="pri" id="delok">Apagar</button> <button type="button" id="delno">Cancelar</button></div>`:''}</form><p class="note">Salva na planilha CELESTE e aparece em todos os seus aparelhos.</p></main>`;
+return{html,x,isP,list}}
+function collect(x){app.querySelectorAll('[data-f]').forEach(e=>{const k=e.dataset.f;x[k]=e.type==='number'?(e.value===''?'':+e.value):e.value});if(x.status==='curando'&&!x.curaInicio&&x.data)x.curaInicio=x.data}
+function rend(){const el=document.getElementById('rend');if(!el)return;const L=+app.querySelector('[data-f=litros]').value,P=+app.querySelector('[data-f=peso]').value;el.textContent=L&&P?`Rendimento: ${(L/(P/1000)).toFixed(1).replace('.',',')} litros por kg · ${(P/L).toFixed(0)} g por litro`:'Preencha litros e peso final pra ver o rendimento.'}
+
+/* ---- Projetos pessoais ---- */
+function proj(){return header('projetos pessoais')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div><div class="tiles"><button class="tile c1" data-go="numeros"><h2>NUMEROS ALEATORIOS</h2></button></div></main>`}
+
+/* ---- Números aleatórios: curvas de frequência ---- */
+const NS={s100:{lo:1,hi:100,per:1,name:'1 a 100'},s60:{lo:1,hi:60,per:1,name:'1 a 60'},loto:{lo:0,hi:99,per:20,name:'Lotomania'}};
+const N={src:'s100',draws:[],cum:{},sel:null,mode:'count',cache:{},msg:'Carregando a planilha…'};
+function numView(){const b=(k,l)=>`<button data-ns="${k}" class="${N.src===k?'on':''}">${l}</button>`;
+return header('números aleatórios')+`<style>.nseg{display:flex;margin:4px 0 10px}.nseg button{flex:1;border-radius:0;background:var(--trigo);min-height:48px}.nseg button:first-child{border-radius:12px 0 0 12px}.nseg button:last-child{border-radius:0 12px 12px 0}.nseg button.on{background:var(--navy);color:#f6eddc}.nctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.nctl input{width:90px;margin:0;text-align:center;font-weight:600}.nbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}#ncv{display:block;width:100%;height:min(58vh,460px);touch-action:pan-y}.nst{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}.nst div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.nst b{display:block;font-family:'Josefin Sans',sans-serif;font-size:26px;line-height:1.1}.nst small{color:var(--mut);font-size:13px}#nheat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}#nheat button{min-height:44px;padding:0;border-radius:8px;font-size:14px;line-height:1.1;background:var(--card);color:var(--ink)}#nheat button span{display:block;font-size:11px;opacity:.8;font-weight:400}#nheat button.sel{outline:3px solid var(--ink);outline-offset:1px}.nwa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#25633c;color:#f6eddc;font-weight:600;text-decoration:none}</style>
+<main class="wrap"><div class="bar"><button class="lnk" data-go="projetos">‹ Projetos pessoais</button></div><h2 style="font-size:30px;margin-bottom:8px">Curvas do sorteador</h2>
+<div class="nseg" id="nsrc">${b('s100','1 a 100')}${b('s60','1 a 60')}${b('loto','Lotomania')}</div>
+<div class="nctl"><input id="nnum" type="number" inputmode="numeric" placeholder="nº" aria-label="Número para destacar"><button id="nall">Todos</button><button id="nmode">${N.mode==='count'?'Ver desvio':'Ver contagem'}</button><button id="nrel">Atualizar</button></div>
+<p class="note" id="nmsg" style="margin:0 0 8px">${esc(N.msg)}</p>
+<div class="nbox"><canvas id="ncv"></canvas></div>
+<p class="note">Toque numa linha ou num número do mapa pra destacar. A faixa clara é onde o acaso costuma deixar as curvas. ${N.mode==='dev'?'Modo desvio: quanto cada número está acima ou abaixo do esperado.':'Modo contagem: quantas vezes cada número já saiu.'}</p>
+<div class="nst" id="nst"></div>
+<div class="bar" style="margin-top:0"><a id="nwa" class="nwa" target="_blank" rel="noopener" href="https://wa.me/">Enviar lista no WhatsApp</a><button id="ncopy">Copiar lista</button></div>
+<div class="sec"><h3>Mapa dos números</h3><p class="note" style="margin:0 0 8px">Laranja saiu mais que o esperado, azul saiu menos. Embaixo: quantas vezes saiu.</p><div id="nheat"></div></div>
+<details class="sec"><summary>Colar números à mão</summary><p class="note">Cole os sorteios em ordem (espaço, vírgula ou linha). Na Lotomania, um concurso por linha.</p><textarea id="npaste"></textarea><button id="nuse" style="margin-top:8px">Usar estes números</button></details></main>`}
+function nParse(rows,s){const out=[];for(const r of rows){const c=r!=null?String(r):'';const ns=c.split(/[^0-9]+/).filter(x=>x!=='').map(Number).filter(n=>n>=s.lo&&n<=s.hi);if(!ns.length)continue;if(s.per===1)ns.forEach(n=>out.push([n]));else out.push(ns)}return out}
+function nBuild(){const s=NS[N.src],c={};N.cum={};for(let k=s.lo;k<=s.hi;k++){N.cum[k]=new Array(N.draws.length);c[k]=0}N.draws.forEach((d,i)=>{for(const n of d)c[n]++;for(let k=s.lo;k<=s.hi;k++)N.cum[k][i]=c[k]})}
+const nP=()=>NS[N.src].per/(NS[N.src].hi-NS[N.src].lo+1),nE=i=>(i+1)*nP(),nSd=i=>Math.sqrt((i+1)*nP()*(1-nP()));
+function nCol(v){const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c}
+const nFmt=v=>Math.abs(v)<1e-9?'0':(Math.round(v*10)/10).toLocaleString('pt-BR');
+function nStep(r,t=5){const raw=r/t||1,m=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/m;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*m}
+function nDraw(){const cv=document.getElementById('ncv');if(!cv)return;const ctx=cv.getContext('2d'),dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+const ink=nCol('--ink'),hot=nCol('--rosa'),n=N.draws.length,s=NS[N.src],cum=N.cum;ctx.font='12px Figtree,system-ui,sans-serif';ctx.fillStyle=ink;ctx.strokeStyle=ink;
+if(!n){ctx.globalAlpha=.7;ctx.fillText('Sem sorteios ainda.',16,24);ctx.globalAlpha=1;cv._g=null;return}
+const L=40,R=10,T=10,B=28,pw=w-L-R,ph=h-T-B,dev=N.mode==='dev',val=(k,i)=>dev?cum[k][i]-nE(i):cum[k][i],base=i=>dev?0:nE(i);
+let y0=0,y1=1;for(let k=s.lo;k<=s.hi;k++)for(let i=0;i<n;i++){const v=val(k,i);if(v<y0)y0=v;if(v>y1)y1=v}const pad=(y1-y0)*.05;if(dev)y0-=pad;y1+=pad;
+const X=i=>L+(n===1?pw/2:i/(n-1)*pw),Y=v=>T+ph-(v-y0)/(y1-y0)*ph,st=nStep(y1-y0);
+ctx.globalAlpha=.15;ctx.lineWidth=1;ctx.beginPath();for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st){ctx.moveTo(L,Y(v));ctx.lineTo(w-R,Y(v))}ctx.stroke();
+ctx.globalAlpha=.75;ctx.textAlign='right';ctx.textBaseline='middle';for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st)ctx.fillText(nFmt(v),L-6,Y(v));
+ctx.textAlign='center';ctx.textBaseline='top';const xs=nStep(n,5);for(let i=xs;i<=n;i+=xs)ctx.fillText(i,X(i-1),T+ph+8);ctx.textAlign='left';ctx.fillText(N.src==='loto'?'concursos':'sorteios',L,T+ph+8);
+ctx.globalAlpha=.16;ctx.beginPath();for(let i=0;i<n;i++)ctx.lineTo(X(i),Y(base(i)+2*nSd(i)));for(let i=n-1;i>=0;i--)ctx.lineTo(X(i),Y(dev?-2*nSd(i):Math.max(0,base(i)-2*nSd(i))));ctx.closePath();ctx.fill();
+const line=k=>{ctx.beginPath();for(let i=0;i<n;i++){const x=X(i),y=Y(val(k,i));i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()};
+ctx.lineWidth=1;ctx.globalAlpha=N.sel==null?.33:.13;for(let k=s.lo;k<=s.hi;k++)if(k!==N.sel)line(k);
+ctx.globalAlpha=.9;ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(0),Y(base(0)));ctx.lineTo(X(n-1),Y(base(n-1)));ctx.stroke();ctx.setLineDash([]);
+if(N.sel!=null&&cum[N.sel]){ctx.globalAlpha=1;ctx.strokeStyle=hot;ctx.lineWidth=3;line(N.sel);const lx=X(n-1),ly=Y(val(N.sel,n-1));ctx.fillStyle=hot;ctx.beginPath();ctx.arc(lx,ly,4.5,0,7);ctx.fill();ctx.font="700 15px 'Josefin Sans',sans-serif";ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(N.sel,lx-6,ly-6)}
+ctx.globalAlpha=1;cv._g={L,pw,n,Y,val}}
+function nStats(){const s=NS[N.src],n=N.draws.length,box=document.getElementById('nst');if(!box)return;const c=(b,l)=>`<div><b>${esc(b)}</b><small>${esc(l)}</small></div>`;if(!n){box.innerHTML='';return}const cum=N.cum;
+if(N.sel==null||!cum[N.sel]){let hi=s.lo,lo=s.lo;for(let k=s.lo;k<=s.hi;k++){if(cum[k][n-1]>cum[hi][n-1])hi=k;if(cum[k][n-1]<cum[lo][n-1])lo=k}box.innerHTML=c(n,N.src==='loto'?'concursos':'sorteios')+c(nFmt(nE(n-1)),'vezes esperadas por número')+c(`${hi} (${cum[hi][n-1]}x)`,'o que mais saiu')+c(`${lo} (${cum[lo][n-1]}x)`,'o que menos saiu');return}
+const k=N.sel,v=cum[k][n-1],e=nE(n-1),d=v-e;let last=-1,gap=0,run=0;N.draws.forEach((dr,i)=>{if(dr.includes(k)){last=i;run=0}else{run++;if(run>gap)gap=run}});
+box.innerHTML=c(v+'x',`vezes que o ${k} saiu`)+c(nFmt(e),'esperado pelo acaso')+c((d>=0?'+':'')+nFmt(d),`desvio (${nFmt(d/nSd(n-1))} desvios-padrão)`)+c(last<0?'nunca':(n-1-last===0?'no último':`há ${n-1-last}`),'última vez que saiu')+c(gap,'maior jejum seguido')}
+function nHeat(){const s=NS[N.src],n=N.draws.length,box=document.getElementById('nheat');if(!box)return;if(!n){box.innerHTML='';return}const sd=nSd(n-1),e=nE(n-1),hot=nCol('--rosa'),cold=nCol('--frio');let h='';
+for(let k=s.lo;k<=s.hi;k++){const v=N.cum[k][n-1],z=Math.max(-2.5,Math.min(2.5,(v-e)/sd)),a=Math.round(Math.abs(z)/2.5*85+8);h+=`<button data-nk="${k}" class="${k===N.sel?'sel':''}" style="background:color-mix(in srgb,${z>=0?hot:cold} ${a}%,var(--card))" aria-label="Número ${k}, saiu ${v} vezes">${k}<span>${v}</span></button>`}box.innerHTML=h}
+function nText(){const s=NS[N.src],n=N.draws.length;if(!n)return'';const cum=N.cum,e=nE(n-1),u=N.src==='loto'?'concursos':'sorteios';
+const ks=[];for(let k=s.lo;k<=s.hi;k++)ks.push(k);const by=[...ks].sort((a,b)=>cum[b][n-1]-cum[a][n-1]||a-b);
+let t=`*Curvas do sorteador · ${s.name}*\n${n} ${u} · esperado ${nFmt(e)} vezes por número\n`;
+if(N.sel!=null&&cum[N.sel]){const v=cum[N.sel][n-1],d=v-e;t+=`\nNúmero ${N.sel}: saiu ${v}x (${d>=0?'+':''}${nFmt(d)} do esperado)\n`}
+t+=`\n*Mais saíram:* ${by.slice(0,5).map(k=>`${k} (${cum[k][n-1]}x)`).join(', ')}\n*Menos saíram:* ${by.slice(-5).reverse().map(k=>`${k} (${cum[k][n-1]}x)`).join(', ')}\n\n*Todos (número: vezes)*\n`;
+for(let i=0;i<ks.length;i+=10)t+=ks.slice(i,i+10).map(k=>`${k}: ${cum[k][n-1]}`).join(' | ')+'\n';return t}
+function nExp(){const a=document.getElementById('nwa');if(a)a.href='https://wa.me/?text='+encodeURIComponent(nText())}
+function nAll(){nDraw();nStats();nHeat();nExp();const i=document.getElementById('nnum');if(i){i.min=NS[N.src].lo;i.max=NS[N.src].hi;i.value=N.sel==null?'':N.sel}}
+function nSel(k){const s=NS[N.src];N.sel=(k==null||isNaN(k)||k<s.lo||k>s.hi)?null:k;nAll()}
+function nMsg(t){N.msg=t;const e=document.getElementById('nmsg');if(e)e.textContent=t}
+async function nLoad(force){const src=N.src,s=NS[src],u=src==='loto'?'concursos':'sorteios';
+if(!force&&N.cache[src]){N.draws=N.cache[src].d;nBuild();nAll();nMsg(`${s.name}: ${N.draws.length} ${u} · lido às ${N.cache[src].t}`);return}
+nMsg('Lendo a planilha Sorteador Aleatorio…');
+try{const r=await api('sorteios',{fonte:src});const d=nParse(r.valores||[],s);const t=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});N.cache[src]={d,t};if(N.src!==src)return;N.draws=d;nBuild();nAll();nMsg(`${s.name}: ${d.length} ${u} · lido às ${t}`)}
+catch(e){nMsg('Não consegui ler a planilha agora ('+e.message+'). Toque em Atualizar ou cole os números lá embaixo.')}}
+let nRo=null;
+function numBind(){const $=id=>document.getElementById(id);
+$('nsrc').onclick=e=>{const b=e.target.closest('button');if(!b)return;N.src=b.dataset.ns;N.sel=null;[...$('nsrc').children].forEach(x=>x.classList.toggle('on',x===b));nLoad(false)};
+$('nnum').oninput=e=>nSel(e.target.value===''?null:parseInt(e.target.value,10));
+$('nall').onclick=()=>nSel(null);$('nrel').onclick=()=>nLoad(true);
+$('ncopy').onclick=async()=>{const b=$('ncopy');try{await navigator.clipboard.writeText(nText());b.textContent='Copiada'}catch(e){b.textContent='Não deu pra copiar'}setTimeout(()=>{b.textContent='Copiar lista'},2000)};
+$('nmode').onclick=()=>{N.mode=N.mode==='count'?'dev':'count';const y=scrollY;app.innerHTML=numView();numBind();scrollTo(0,y)};
+$('nheat').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.nk;nSel(k===N.sel?null:k);$('ncv').scrollIntoView({block:'center',behavior:'smooth'})};
+$('nuse').onclick=()=>{const d=nParse($('npaste').value.split(/\n/),NS[N.src]);N.cache[N.src]={d,t:'(colado)'};N.draws=d;N.sel=null;nBuild();nAll();nMsg(`${NS[N.src].name}: ${d.length} colados à mão`)};
+const cv=$('ncv');cv.onclick=e=>{const g=cv._g;if(!g)return;const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,i=Math.max(0,Math.min(g.n-1,Math.round((x-g.L)/g.pw*(g.n-1)))),s=NS[N.src];let best=null,bd=1e9;for(let k=s.lo;k<=s.hi;k++){const d=Math.abs(g.Y(g.val(k,i))-y);if(d<bd){bd=d;best=k}}nSel(bd<24?best:null)};
+if(nRo)nRo.disconnect();nRo=new ResizeObserver(()=>nDraw());nRo.observe(cv);
+if(N.cache[N.src]){N.draws=N.cache[N.src].d;nBuild();nAll()}else nLoad(false)}
+
+/* ---- telas ---- */
+function render(){const r=route();if(r.v!=='edit'){draft=null;confirmDel=false}
+if(r.v==='home')app.innerHTML=home();else if(r.v==='alq')app.innerHTML=alq();else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
+function bindEdit(r,{x,isP,list}){const fm=document.getElementById('fm');
+fm.addEventListener('input',rend);
+app.querySelectorAll('[data-stars]').forEach(g=>g.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;x[g.dataset.stars]=+b.dataset.n;g.querySelectorAll('button').forEach(s=>s.classList.toggle('on',+s.dataset.n<=x[g.dataset.stars]))}));
+fm.addEventListener('submit',ev=>{ev.preventDefault();collect(x);if(!r.id){x.id=uid(isP?'p':'q');list.push(x);draft=null}salvar(x,isP);go('alquimias')});
+const la=document.getElementById('ladd');if(la)la.onclick=()=>{const n=document.getElementById('ln').value.trim();if(!n){document.getElementById('ln').focus();return}collect(x);(x.diario=x.diario||[]).push({d:document.getElementById('ld').value||today(),n});x.diario.sort((a,b)=>a.d.localeCompare(b.d));if(r.id)salvar(x,isP);rerender()};
+app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{collect(x);x.diario.splice(+b.dataset.dl,1);if(r.id)salvar(x,isP);rerender()});
+const dup=document.getElementById('dup');if(dup)dup.onclick=()=>{collect(x);const c=JSON.parse(JSON.stringify(x));delete c.id;c.data=today();['nota','consideracoes','proxima','diario','miolo','casca','sabor','crescimento','textura','peso','curaInicio'].forEach(k=>delete c[k]);if(!isP)c.status='fresco';if(isP&&x.proxima)c.alteracoes='Da última vez anotei: '+x.proxima;draft=c;go(isP?'novo-pao':'novo-queijo')};
+const del=document.getElementById('del');if(del)del.onclick=()=>{collect(x);confirmDel=true;rerender()};
+const dok=document.getElementById('delok');if(dok)dok.onclick=()=>{const i=list.indexOf(x);if(i>-1)list.splice(i,1);confirmDel=false;apagar(x.id);go('alquimias')};
+const dno=document.getElementById('delno');if(dno)dno.onclick=()=>{confirmDel=false;rerender()}}
+function rerender(){const y=window.scrollY;const r=route();const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend();window.scrollTo(0,y)}
+app.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){ev.preventDefault();if(b.dataset.go==='novo-pao'||b.dataset.go==='novo-queijo')draft=null;go(b.dataset.go)}});
+function setSt(s){status=s;const e=document.getElementById('st');if(e)e.textContent=s}
+
+/* ---- salvar na planilha ---- */
+async function salvar(x,isP){guarda();setSt('salvando…');try{await api('reg_salvar',{tipo:isP?'pao':'queijo',reg:x});setSt('salvo')}catch(e){setSt('não salvou: '+e.message)}}
+async function apagar(id){guarda();setSt('apagando…');try{await api('reg_apagar',{id});setSt('apagado')}catch(e){setSt('não apagou: '+e.message)}}
+async function carregar(){setSt('atualizando…');try{const d=await api('reg_ler');S={paes:d.paes||[],queijos:d.queijos||[]};guarda();setSt('');const r=route();if(r.v==='alq'||r.v==='home')render()}catch(e){setSt('sem conexão')}}
+
+/* ---- senha ---- */
+function pedirSenha(m){document.getElementById('gate').classList.add('on');const g=document.getElementById('gmsg');if(m){g.textContent=m;g.className='err'}setTimeout(()=>document.getElementById('gpin').focus(),50)}
+document.getElementById('gf').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('gpin').value.trim();if(!v)return;try{localStorage.setItem('cel_senha',v)}catch(er){window._s=v}document.getElementById('gate').classList.remove('on');carregar()});
+
+addEventListener('hashchange',render);
+render();
+if(senha())carregar();else pedirSenha();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rec=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rec)return;rec=true;location.reload()})}
+}
+</script>
+</body>
+</html>
