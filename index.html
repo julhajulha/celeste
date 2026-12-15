@@ -138,15 +138,19 @@ function proj(){return header('projetos pessoais')+`<main class="wrap"><div clas
 
 /* ---- Números aleatórios: curvas de frequência ---- */
 const NS={s100:{lo:1,hi:100,per:1,name:'1 a 100'},s60:{lo:1,hi:60,per:1,name:'1 a 60'},loto:{lo:0,hi:99,per:20,name:'Lotomania'}};
-const N={src:'s100',draws:[],cum:{},sel:null,mode:'count',cache:{},msg:'Carregando a planilha…'};
+const N={src:'s100',draws:[],cum:{},sel:null,mode:'count',cache:{},msg:'Carregando a planilha…',res:'',lotoOk:false};
 function numView(){const b=(k,l)=>`<button data-ns="${k}" class="${N.src===k?'on':''}">${l}</button>`;
-return header('números aleatórios')+`<style>.nseg{display:flex;margin:4px 0 10px}.nseg button{flex:1;border-radius:0;background:var(--trigo);min-height:48px}.nseg button:first-child{border-radius:12px 0 0 12px}.nseg button:last-child{border-radius:0 12px 12px 0}.nseg button.on{background:var(--navy);color:#f6eddc}.nctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.nctl input{width:90px;margin:0;text-align:center;font-weight:600}.nbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}#ncv{display:block;width:100%;height:min(58vh,460px);touch-action:pan-y}.nst{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}.nst div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.nst b{display:block;font-family:'Josefin Sans',sans-serif;font-size:26px;line-height:1.1}.nst small{color:var(--mut);font-size:13px}#nheat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}#nheat button{min-height:44px;padding:0;border-radius:8px;font-size:14px;line-height:1.1;background:var(--card);color:var(--ink)}#nheat button span{display:block;font-size:11px;opacity:.8;font-weight:400}#nheat button.sel{outline:3px solid var(--ink);outline-offset:1px}.nwa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#25633c;color:#f6eddc;font-weight:600;text-decoration:none}</style>
+return header('números aleatórios')+`<style>.nseg{display:flex;margin:4px 0 10px}.nseg button{flex:1;border-radius:0;background:var(--trigo);min-height:48px}.nseg button:first-child{border-radius:12px 0 0 12px}.nseg button:last-child{border-radius:0 12px 12px 0}.nseg button.on{background:var(--navy);color:#f6eddc}.nctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.nctl input{width:90px;margin:0;text-align:center;font-weight:600}.nbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}#ncv{display:block;width:100%;height:min(58vh,460px);touch-action:pan-y}.nst{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}.nst div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.nst b{display:block;font-family:'Josefin Sans',sans-serif;font-size:26px;line-height:1.1}.nst small{color:var(--mut);font-size:13px}#nheat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}#nheat button{min-height:44px;padding:0;border-radius:8px;font-size:14px;line-height:1.1;background:var(--card);color:var(--ink)}#nheat button span{display:block;font-size:11px;opacity:.8;font-weight:400}#nheat button.sel{outline:3px solid var(--ink);outline-offset:1px}.nmd button{min-height:40px}.fz{border-radius:14px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);background:var(--card)}.fz .fh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.fz .fh b{font-family:'Josefin Sans',sans-serif;font-size:17px}.fz .fh small{color:var(--mut)}.f0{border-left:6px solid #d4651c}.f1{border-left:6px solid #b5532a}.f2{border-left:6px solid #1b2a4a}.f3{border-left:6px solid #7a9a6a}.fn{display:flex;flex-wrap:wrap;gap:4px}.fn button{min-height:44px;min-width:46px;padding:0 6px;border-radius:8px;font-size:15px;line-height:1.1;background:var(--trigo)}.fn button span{display:block;font-size:11px;font-weight:400;opacity:.8}.fn button.sel{outline:3px solid var(--ink)}#nfase h3{font-size:19px;margin:18px 0 4px}.ndraw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}.ndraw span{font-family:'Josefin Sans',sans-serif;font-weight:600;font-size:17px;margin-right:auto}.ndraw select{width:auto;margin:0}.nres{margin:4px 2px 10px;font-size:15px;min-height:1px}.nres:empty{display:none}.nres b{font-family:'Josefin Sans',sans-serif;font-size:22px;color:var(--rosa)}.nwa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#25633c;color:#f6eddc;font-weight:600;text-decoration:none}</style>
 <main class="wrap"><div class="bar"><button class="lnk" data-go="projetos">‹ Projetos pessoais</button></div><h2 style="font-size:30px;margin-bottom:8px">Curvas do sorteador</h2>
 <div class="nseg" id="nsrc">${b('s100','1 a 100')}${b('s60','1 a 60')}${b('loto','Lotomania')}</div>
-<div class="nctl"><input id="nnum" type="number" inputmode="numeric" placeholder="nº" aria-label="Número para destacar"><button id="nall">Todos</button><button id="nmode">${N.mode==='count'?'Ver desvio':'Ver contagem'}</button><button id="nrel">Atualizar</button></div>
+<div class="nctl"><input id="nnum" type="number" inputmode="numeric" placeholder="nº" aria-label="Número para destacar"><button id="nall">Todos</button><button id="nrel">Atualizar</button></div>
+${N.src==='loto'?`<p class="note" style="margin:0 0 6px">Os resultados novos da Lotomania são buscados na Caixa toda vez que você abre aqui, e todo dia às 22h.</p>`:`<div class="ndraw"><span>Novo sorteio</span><select id="nqtd" aria-label="Quantos números sortear"><option value="1">1 número</option><option value="10">10 números</option><option value="100">100 números</option></select><button class="pri" id="nsort">Sortear</button></div><p class="nres" id="nres">${N.res||''}</p>`}
+<div class="nseg nmd" id="nmd">${[['count','Contagem'],['dev','Desvio'],['ritmo','Ritmo']].map(([k,l])=>`<button data-md="${k}" class="${N.mode===k?'on':''}">${l}</button>`).join('')}</div>
+${N.mode==='ritmo'?`<div class="nctl"><span class="note" style="margin:0">Olhar os últimos</span><select id="nwin" style="width:auto;margin:0">${WINS[N.src].map(v=>`<option value="${v}" ${v===nW()?'selected':''}>${v}</option>`).join('')}</select><span class="note" style="margin:0">${N.src==='loto'?'concursos':'sorteios'} de cada vez</span></div>`:''}
 <p class="note" id="nmsg" style="margin:0 0 8px">${esc(N.msg)}</p>
 <div class="nbox"><canvas id="ncv"></canvas></div>
-<p class="note">Toque numa linha ou num número do mapa pra destacar. A faixa clara é onde o acaso costuma deixar as curvas. ${N.mode==='dev'?'Modo desvio: quanto cada número está acima ou abaixo do esperado.':'Modo contagem: quantas vezes cada número já saiu.'}</p>
+<p class="note">Toque numa linha ou num número do mapa pra destacar. A faixa clara é onde o acaso costuma deixar as curvas. ${N.mode==='dev'?'Desvio: quanto cada número está acima ou abaixo do esperado.':N.mode==='ritmo'?'Ritmo: a cada ponto, quantas vezes o número saiu nos últimos sorteios comparado com o normal. 1x é o normal, 2x é o dobro, 0x é que sumiu. Assim dá pra ver as ondas de cada número subindo e descendo.':'Contagem: quantas vezes cada número já saiu.'}</p>
+<div id="nfase"></div>
 <div class="nst" id="nst"></div>
 <div class="bar" style="margin-top:0"><a id="nwa" class="nwa" target="_blank" rel="noopener" href="https://wa.me/">Enviar lista no WhatsApp</a><button id="ncopy">Copiar lista</button></div>
 <div class="sec"><h3>Mapa dos números</h3><p class="note" style="margin:0 0 8px">Laranja saiu mais que o esperado, azul saiu menos. Embaixo: quantas vezes saiu.</p><div id="nheat"></div></div>
@@ -157,25 +161,43 @@ const nP=()=>NS[N.src].per/(NS[N.src].hi-NS[N.src].lo+1),nE=i=>(i+1)*nP(),nSd=i=
 function nCol(v){const e=document.createElement('i');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c}
 const nFmt=v=>Math.abs(v)<1e-9?'0':(Math.round(v*10)/10).toLocaleString('pt-BR');
 function nStep(r,t=5){const raw=r/t||1,m=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/m;return(f<1.5?1:f<3.5?2:f<7.5?5:10)*m}
+const WINS={s100:[50,100,200,400],s60:[30,60,120,240],loto:[10,25,50,100]};
+function nW(){if(!N.win)N.win={s100:100,s60:60,loto:25};return Math.max(2,Math.min(N.win[N.src],Math.max(2,N.draws.length-1)))}
+function nR(k,i){const W=nW(),c=N.cum[k],a=c[i]-(i-W>=0?c[i-W]:0);return a/(W*nP())}
+function nFase(k){const n=N.draws.length,W=nW();if(n<W+2)return null;const agora=nR(k,n-1),antes=nR(k,Math.max(W-1,n-1-Math.floor(W/2)));const sobe=agora>antes;
+  return{agora,sobe,f:agora>=1?(sobe?0:1):(sobe?3:2)}}
+const FASES=[['Subindo, acima do normal','esquentando'],['No alto, começando a cair','esfriando'],['Descendo, abaixo do normal','esfriando'],['No fundo, começando a subir','voltando']];
 function nDraw(){const cv=document.getElementById('ncv');if(!cv)return;const ctx=cv.getContext('2d'),dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
 const ink=nCol('--ink'),hot=nCol('--rosa'),n=N.draws.length,s=NS[N.src],cum=N.cum;ctx.font='12px Figtree,system-ui,sans-serif';ctx.fillStyle=ink;ctx.strokeStyle=ink;
-if(!n){ctx.globalAlpha=.7;ctx.fillText('Sem sorteios ainda.',16,24);ctx.globalAlpha=1;cv._g=null;return}
-const L=40,R=10,T=10,B=28,pw=w-L-R,ph=h-T-B,dev=N.mode==='dev',val=(k,i)=>dev?cum[k][i]-nE(i):cum[k][i],base=i=>dev?0:nE(i);
-let y0=0,y1=1;for(let k=s.lo;k<=s.hi;k++)for(let i=0;i<n;i++){const v=val(k,i);if(v<y0)y0=v;if(v>y1)y1=v}const pad=(y1-y0)*.05;if(dev)y0-=pad;y1+=pad;
-const X=i=>L+(n===1?pw/2:i/(n-1)*pw),Y=v=>T+ph-(v-y0)/(y1-y0)*ph,st=nStep(y1-y0);
+if(!n||!cum[s.lo]){ctx.globalAlpha=.7;ctx.fillText(n?'Carregando…':'Sem sorteios ainda.',16,24);ctx.globalAlpha=1;cv._g=null;return}
+const md=N.mode,W=nW(),i0=md==='ritmo'?Math.min(W-1,n-1):0;
+const L=40,R=10,T=10,B=28,pw=w-L-R,ph=h-T-B;
+const val=md==='ritmo'?(k,i)=>nR(k,i):md==='dev'?(k,i)=>cum[k][i]-nE(i):(k,i)=>cum[k][i];
+const base=i=>md==='ritmo'?1:md==='dev'?0:nE(i);
+const band=i=>md==='ritmo'?2*Math.sqrt(W*nP()*(1-nP()))/(W*nP()):2*nSd(i);
+let y0=md==='ritmo'?Infinity:0,y1=md==='ritmo'?-Infinity:1;for(let k=s.lo;k<=s.hi;k++)for(let i=i0;i<n;i++){const v=val(k,i);if(v<y0)y0=v;if(v>y1)y1=v}
+if(md==='ritmo'){y0=Math.min(y0,0);y1=Math.max(y1,2)}const pad=(y1-y0)*.05;if(md==='dev')y0-=pad;y1+=pad;
+const span=Math.max(1,n-1-i0),X=i=>L+(n-1===i0?pw/2:(i-i0)/span*pw),Y=v=>T+ph-(v-y0)/(y1-y0)*ph,st=nStep(y1-y0);
 ctx.globalAlpha=.15;ctx.lineWidth=1;ctx.beginPath();for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st){ctx.moveTo(L,Y(v));ctx.lineTo(w-R,Y(v))}ctx.stroke();
-ctx.globalAlpha=.75;ctx.textAlign='right';ctx.textBaseline='middle';for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st)ctx.fillText(nFmt(v),L-6,Y(v));
-ctx.textAlign='center';ctx.textBaseline='top';const xs=nStep(n,5);for(let i=xs;i<=n;i+=xs)ctx.fillText(i,X(i-1),T+ph+8);ctx.textAlign='left';ctx.fillText(N.src==='loto'?'concursos':'sorteios',L,T+ph+8);
-ctx.globalAlpha=.16;ctx.beginPath();for(let i=0;i<n;i++)ctx.lineTo(X(i),Y(base(i)+2*nSd(i)));for(let i=n-1;i>=0;i--)ctx.lineTo(X(i),Y(dev?-2*nSd(i):Math.max(0,base(i)-2*nSd(i))));ctx.closePath();ctx.fill();
-const line=k=>{ctx.beginPath();for(let i=0;i<n;i++){const x=X(i),y=Y(val(k,i));i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()};
-ctx.lineWidth=1;ctx.globalAlpha=N.sel==null?.33:.13;for(let k=s.lo;k<=s.hi;k++)if(k!==N.sel)line(k);
-ctx.globalAlpha=.9;ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(0),Y(base(0)));ctx.lineTo(X(n-1),Y(base(n-1)));ctx.stroke();ctx.setLineDash([]);
-if(N.sel!=null&&cum[N.sel]){ctx.globalAlpha=1;ctx.strokeStyle=hot;ctx.lineWidth=3;line(N.sel);const lx=X(n-1),ly=Y(val(N.sel,n-1));ctx.fillStyle=hot;ctx.beginPath();ctx.arc(lx,ly,4.5,0,7);ctx.fill();ctx.font="700 15px 'Josefin Sans',sans-serif";ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(N.sel,lx-6,ly-6)}
-ctx.globalAlpha=1;cv._g={L,pw,n,Y,val}}
+ctx.globalAlpha=.75;ctx.textAlign='right';ctx.textBaseline='middle';for(let v=Math.ceil(y0/st)*st;v<=y1;v+=st)ctx.fillText(md==='ritmo'?nFmt(v)+'x':nFmt(v),L-6,Y(v));
+ctx.textAlign='center';ctx.textBaseline='top';const xs=nStep(n,5);for(let i=xs;i<=n;i+=xs)if(i-1>=i0)ctx.fillText(i,X(i-1),T+ph+8);ctx.textAlign='right';ctx.textBaseline='top';ctx.globalAlpha=.6;ctx.fillText(N.src==='loto'?'concursos →':'sorteios →',w-R,T+2);ctx.globalAlpha=.75;
+ctx.globalAlpha=.16;ctx.beginPath();for(let i=i0;i<n;i++)ctx.lineTo(X(i),Y(base(i)+band(i)));for(let i=n-1;i>=i0;i--)ctx.lineTo(X(i),Y(md==='dev'?-band(i):Math.max(0,base(i)-band(i))));ctx.closePath();ctx.fill();
+const line=k=>{ctx.beginPath();for(let i=i0;i<n;i++){const x=X(i),y=Y(val(k,i));i>i0?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()};
+ctx.lineWidth=1;ctx.globalAlpha=N.sel==null?(md==='ritmo'?.12:.33):(md==='ritmo'?.06:.13);for(let k=s.lo;k<=s.hi;k++)if(k!==N.sel)line(k);
+ctx.globalAlpha=.9;ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(i0),Y(base(i0)));ctx.lineTo(X(n-1),Y(base(n-1)));ctx.stroke();ctx.setLineDash([]);
+if(N.sel!=null&&cum[N.sel]){ctx.globalAlpha=1;ctx.strokeStyle=hot;ctx.lineWidth=md==='ritmo'?2.5:3;line(N.sel);const lx=X(n-1),ly=Y(val(N.sel,n-1));ctx.fillStyle=hot;ctx.beginPath();ctx.arc(lx,ly,4.5,0,7);ctx.fill();ctx.font="700 15px 'Josefin Sans',sans-serif";ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(N.sel,lx-6,ly-6)}
+ctx.globalAlpha=1;cv._g={L,pw,n,i0,span,Y,val}}
+function nFases(){const box=document.getElementById('nfase');if(!box)return;const s=NS[N.src],n=N.draws.length,W=nW();
+  if(N.mode!=='ritmo'){box.innerHTML='';return}
+  if(n<W+2){box.innerHTML=`<p class="note">Precisa de pelo menos ${W+2} ${N.src==='loto'?'concursos':'sorteios'} pra ver o ritmo.</p>`;return}
+  const g=[[],[],[],[]];for(let k=s.lo;k<=s.hi;k++){const f=nFase(k);g[f.f].push([k,f.agora])}
+  g.forEach(x=>x.sort((a,b)=>b[1]-a[1]));
+  box.innerHTML=`<h3>Em que momento cada número está</h3><p class="note" style="margin:0 0 10px">Comparando os últimos ${W} ${N.src==='loto'?'concursos':'sorteios'} com os ${Math.floor(W/2)} anteriores. Embaixo de cada número: o ritmo agora (1x é o normal).</p>`+
+  g.map((x,i)=>`<div class="fz f${i}"><div class="fh"><b>${FASES[i][0]}</b><small>${x.length}</small></div><div class="fn">${x.map(([k,r])=>`<button data-nk="${k}" class="${k===N.sel?'sel':''}">${k}<span>${nFmt(r)}x</span></button>`).join('')||'<small class="note">nenhum</small>'}</div></div>`).join('')}
 function nStats(){const s=NS[N.src],n=N.draws.length,box=document.getElementById('nst');if(!box)return;const c=(b,l)=>`<div><b>${esc(b)}</b><small>${esc(l)}</small></div>`;if(!n){box.innerHTML='';return}const cum=N.cum;
 if(N.sel==null||!cum[N.sel]){let hi=s.lo,lo=s.lo;for(let k=s.lo;k<=s.hi;k++){if(cum[k][n-1]>cum[hi][n-1])hi=k;if(cum[k][n-1]<cum[lo][n-1])lo=k}box.innerHTML=c(n,N.src==='loto'?'concursos':'sorteios')+c(nFmt(nE(n-1)),'vezes esperadas por número')+c(`${hi} (${cum[hi][n-1]}x)`,'o que mais saiu')+c(`${lo} (${cum[lo][n-1]}x)`,'o que menos saiu');return}
 const k=N.sel,v=cum[k][n-1],e=nE(n-1),d=v-e;let last=-1,gap=0,run=0;N.draws.forEach((dr,i)=>{if(dr.includes(k)){last=i;run=0}else{run++;if(run>gap)gap=run}});
-box.innerHTML=c(v+'x',`vezes que o ${k} saiu`)+c(nFmt(e),'esperado pelo acaso')+c((d>=0?'+':'')+nFmt(d),`desvio (${nFmt(d/nSd(n-1))} desvios-padrão)`)+c(last<0?'nunca':(n-1-last===0?'no último':`há ${n-1-last}`),'última vez que saiu')+c(gap,'maior jejum seguido')}
+const fz=N.mode==='ritmo'?nFase(k):null;box.innerHTML=(fz?c(nFmt(fz.agora)+'x','ritmo agora (1x é o normal)')+c(FASES[fz.f][1],FASES[fz.f][0].toLowerCase()):'')+c(v+'x',`vezes que o ${k} saiu`)+c(nFmt(e),'esperado pelo acaso')+c((d>=0?'+':'')+nFmt(d),`desvio (${nFmt(d/nSd(n-1))} desvios-padrão)`)+c(last<0?'nunca':(n-1-last===0?'no último':`há ${n-1-last}`),'última vez que saiu')+c(gap,'maior jejum seguido')}
 function nHeat(){const s=NS[N.src],n=N.draws.length,box=document.getElementById('nheat');if(!box)return;if(!n){box.innerHTML='';return}const sd=nSd(n-1),e=nE(n-1),hot=nCol('--rosa'),cold=nCol('--frio');let h='';
 for(let k=s.lo;k<=s.hi;k++){const v=N.cum[k][n-1],z=Math.max(-2.5,Math.min(2.5,(v-e)/sd)),a=Math.round(Math.abs(z)/2.5*85+8);h+=`<button data-nk="${k}" class="${k===N.sel?'sel':''}" style="background:color-mix(in srgb,${z>=0?hot:cold} ${a}%,var(--card))" aria-label="Número ${k}, saiu ${v} vezes">${k}<span>${v}</span></button>`}box.innerHTML=h}
 function nText(){const s=NS[N.src],n=N.draws.length;if(!n)return'';const cum=N.cum,e=nE(n-1),u=N.src==='loto'?'concursos':'sorteios';
@@ -183,26 +205,39 @@ const ks=[];for(let k=s.lo;k<=s.hi;k++)ks.push(k);const by=[...ks].sort((a,b)=>c
 let t=`*Curvas do sorteador · ${s.name}*\n${n} ${u} · esperado ${nFmt(e)} vezes por número\n`;
 if(N.sel!=null&&cum[N.sel]){const v=cum[N.sel][n-1],d=v-e;t+=`\nNúmero ${N.sel}: saiu ${v}x (${d>=0?'+':''}${nFmt(d)} do esperado)\n`}
 t+=`\n*Mais saíram:* ${by.slice(0,5).map(k=>`${k} (${cum[k][n-1]}x)`).join(', ')}\n*Menos saíram:* ${by.slice(-5).reverse().map(k=>`${k} (${cum[k][n-1]}x)`).join(', ')}\n\n*Todos (número: vezes)*\n`;
+if(N.mode==='ritmo'&&n>=nW()+2){const g=[[],[],[],[]];ks.forEach(k=>{const f=nFase(k);g[f.f].push(k)});t+=`\n*Ritmo (últimos ${nW()} ${u})*\n`+g.map((x,i)=>`${FASES[i][0]}: ${x.join(', ')||'nenhum'}`).join('\n')+'\n'}
 for(let i=0;i<ks.length;i+=10)t+=ks.slice(i,i+10).map(k=>`${k}: ${cum[k][n-1]}`).join(' | ')+'\n';return t}
 function nExp(){const a=document.getElementById('nwa');if(a)a.href='https://wa.me/?text='+encodeURIComponent(nText())}
-function nAll(){nDraw();nStats();nHeat();nExp();const i=document.getElementById('nnum');if(i){i.min=NS[N.src].lo;i.max=NS[N.src].hi;i.value=N.sel==null?'':N.sel}}
+function nAll(){nDraw();nStats();nHeat();nFases();nExp();const i=document.getElementById('nnum');if(i){i.min=NS[N.src].lo;i.max=NS[N.src].hi;i.value=N.sel==null?'':N.sel}}
 function nSel(k){const s=NS[N.src];N.sel=(k==null||isNaN(k)||k<s.lo||k>s.hi)?null:k;nAll()}
 function nMsg(t){N.msg=t;const e=document.getElementById('nmsg');if(e)e.textContent=t}
 async function nLoad(force){const src=N.src,s=NS[src],u=src==='loto'?'concursos':'sorteios';
 if(!force&&N.cache[src]){N.draws=N.cache[src].d;nBuild();nAll();nMsg(`${s.name}: ${N.draws.length} ${u} · lido às ${N.cache[src].t}`);return}
+let novos='';
+if(src==='loto'&&(force||!N.lotoOk)){nMsg('Buscando resultados novos da Lotomania…');try{const a=await api('loto_atualizar');N.lotoOk=true;if(a.novos)novos=` · ${a.novos} concurso${a.novos>1?'s':''} novo${a.novos>1?'s':''} na planilha`}catch(e){novos=' · não consegui buscar resultados novos agora'}}
 nMsg('Lendo a planilha Sorteador Aleatorio…');
-try{const r=await api('sorteios',{fonte:src});const d=nParse(r.valores||[],s);const t=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});N.cache[src]={d,t};if(N.src!==src)return;N.draws=d;nBuild();nAll();nMsg(`${s.name}: ${d.length} ${u} · lido às ${t}`)}
+try{const r=await api('sorteios',{fonte:src});const d=nParse(r.valores||[],s);const t=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});N.cache[src]={d,t};if(N.src!==src)return;N.draws=d;nBuild();nAll();nMsg(`${s.name}: ${d.length} ${u} · lido às ${t}${novos}`)}
 catch(e){nMsg('Não consegui ler a planilha agora ('+e.message+'). Toque em Atualizar ou cole os números lá embaixo.')}}
 let nRo=null;
 function numBind(){const $=id=>document.getElementById(id);
-$('nsrc').onclick=e=>{const b=e.target.closest('button');if(!b)return;N.src=b.dataset.ns;N.sel=null;[...$('nsrc').children].forEach(x=>x.classList.toggle('on',x===b));nLoad(false)};
+$('nsrc').onclick=e=>{const b=e.target.closest('button');if(!b)return;N.src=b.dataset.ns;N.sel=null;N.res='';N.draws=[];N.cum={};const y=scrollY;app.innerHTML=numView();numBind();scrollTo(0,y)};
 $('nnum').oninput=e=>nSel(e.target.value===''?null:parseInt(e.target.value,10));
-$('nall').onclick=()=>nSel(null);$('nrel').onclick=()=>nLoad(true);
+$('nall').onclick=()=>nSel(null);
+const so=$('nsort');if(so)so.onclick=async()=>{const q=+$('nqtd').value;so.disabled=true;so.textContent='Sorteando…';
+  try{const r=await api('sortear',{qtd:q});const v=r[N.src]||[];
+    N.res=q===1?`Saiu o <b>${v[0]}</b>`:`Saíram ${v.length} números${v.length<=10?': '+v.join(', '):''}`;
+    const e=$('nres');if(e)e.innerHTML=N.res;delete N.cache.s100;delete N.cache.s60;
+    await nLoad(true);if(q===1&&N.cache[N.src])nSel(v[0])}
+  catch(e){N.res='';const x=$('nres');if(x)x.textContent='Não consegui sortear: '+e.message}
+  so.disabled=false;so.textContent='Sortear'};$('nrel').onclick=()=>nLoad(true);
 $('ncopy').onclick=async()=>{const b=$('ncopy');try{await navigator.clipboard.writeText(nText());b.textContent='Copiada'}catch(e){b.textContent='Não deu pra copiar'}setTimeout(()=>{b.textContent='Copiar lista'},2000)};
-$('nmode').onclick=()=>{N.mode=N.mode==='count'?'dev':'count';const y=scrollY;app.innerHTML=numView();numBind();scrollTo(0,y)};
+const redo=()=>{const y=scrollY;app.innerHTML=numView();numBind();scrollTo(0,y)};
+$('nmd').onclick=e=>{const b=e.target.closest('button');if(!b)return;N.mode=b.dataset.md;redo()};
+const wi=$('nwin');if(wi)wi.onchange=()=>{nW();N.win[N.src]=+wi.value;nAll()};
+$('nfase').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.nk;nSel(k===N.sel?null:k);$('ncv').scrollIntoView({block:'center',behavior:'smooth'})};
 $('nheat').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.nk;nSel(k===N.sel?null:k);$('ncv').scrollIntoView({block:'center',behavior:'smooth'})};
 $('nuse').onclick=()=>{const d=nParse($('npaste').value.split(/\n/),NS[N.src]);N.cache[N.src]={d,t:'(colado)'};N.draws=d;N.sel=null;nBuild();nAll();nMsg(`${NS[N.src].name}: ${d.length} colados à mão`)};
-const cv=$('ncv');cv.onclick=e=>{const g=cv._g;if(!g)return;const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,i=Math.max(0,Math.min(g.n-1,Math.round((x-g.L)/g.pw*(g.n-1)))),s=NS[N.src];let best=null,bd=1e9;for(let k=s.lo;k<=s.hi;k++){const d=Math.abs(g.Y(g.val(k,i))-y);if(d<bd){bd=d;best=k}}nSel(bd<24?best:null)};
+const cv=$('ncv');cv.onclick=e=>{const g=cv._g;if(!g)return;const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,i=Math.max(g.i0,Math.min(g.n-1,g.i0+Math.round((x-g.L)/g.pw*g.span))),s=NS[N.src];let best=null,bd=1e9;for(let k=s.lo;k<=s.hi;k++){const d=Math.abs(g.Y(g.val(k,i))-y);if(d<bd){bd=d;best=k}}nSel(bd<24?best:null)};
 if(nRo)nRo.disconnect();nRo=new ResizeObserver(()=>nDraw());nRo.observe(cv);
 if(N.cache[N.src]){N.draws=N.cache[N.src].d;nBuild();nAll()}else nLoad(false)}
 

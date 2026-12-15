@@ -11,10 +11,18 @@ const FONTES = {
 };
 
 function doGet() {
-  // Rode esta função uma vez pelo editor para autorizar o acesso às planilhas.
+  // Rode esta função uma vez pelo editor para autorizar o acesso às planilhas,
+  // à internet (resultados da Lotomania) e ao gatilho diário.
   SpreadsheetApp.getActiveSpreadsheet();
   SpreadsheetApp.openById(SORTEADOR_ID);
+  instalarGatilho();
   return ContentService.createTextOutput("Celeste ok");
+}
+
+// Busca os resultados novos da Lotomania todo dia, entre 22h e 23h.
+function instalarGatilho() {
+  const ja = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === "lotoAtualizar");
+  if (!ja) ScriptApp.newTrigger("lotoAtualizar").timeBased().everyDays(1).atHour(22).create();
 }
 
 function doPost(e) {
@@ -35,6 +43,8 @@ function rodar(tool, i) {
   if (tool === "reg_salvar") return regSalvar(i);
   if (tool === "reg_apagar") return regApagar(i);
   if (tool === "sorteios") return sorteios(i);
+  if (tool === "sortear") return sortear(i);
+  if (tool === "loto_atualizar") return lotoAtualizar();
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -98,4 +108,74 @@ function sorteios(i) {
   const out = [];
   for (const x of v) { if (String(x[0]).trim() !== "") out.push(String(x[0])); }
   return { valores: out };
+}
+
+// ---- Novo sorteio: sorteia nas duas abas, como o menu da planilha ----
+function sortear(i) {
+  const qtd = Math.max(1, Math.min(500, Math.floor(+i.qtd || 1)));
+  const ss = SpreadsheetApp.openById(SORTEADOR_ID);
+  const cfg = ss.getSheetByName("CONFIG");
+  const min = cfg ? (+cfg.getRange("B3").getValue() || 1) : 1;
+  const max100 = cfg ? (+cfg.getRange("B4").getValue() || 100) : 100;
+  const max60 = cfg ? (+cfg.getRange("B6").getValue() || 60) : 60;
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const r100 = escreveSorteio(ss.getSheetByName("SORTEIOS"), qtd, min, max100);
+    const r60 = escreveSorteio(ss.getSheetByName("SORTEIOS 60"), qtd, min, max60);
+    return { s100: r100, s60: r60 };
+  } finally { lock.releaseLock(); }
+}
+
+function escreveSorteio(sh, qtd, min, max) {
+  const col = sh.getRange("C:C").getValues();
+  let ult = col.length;
+  while (ult > 1 && String(col[ult - 1][0]).trim() === "") ult--;
+  const agora = new Date(), out = [];
+  for (let k = 0; k < qtd; k++) out.push(min + Math.floor(Math.random() * (max - min + 1)));
+  if (ult + qtd > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), ult + qtd - sh.getMaxRows() + 100);
+  sh.getRange(ult + 1, 2, qtd, 2).setValues(out.map(n => [agora, n]));
+  return out;
+}
+
+// ---- Lotomania: busca os concursos que ainda não estão na planilha ----
+function lotoAtualizar() {
+  const sh = SpreadsheetApp.openById(SORTEADOR_ID).getSheetByName("LOTOMANIA DADOS");
+  const col = sh.getRange("A:A").getValues();
+  let ult = col.length;
+  while (ult > 1 && String(col[ult - 1][0]).trim() === "") ult--;
+  let n = +col[ult - 1][0] || 0;
+  const novos = [];
+  for (let tent = 0; tent < 40; tent++) {
+    const r = buscaConcurso(n + 1);
+    if (!r) break;
+    n = r.numero;
+    novos.push(r);
+  }
+  if (!novos.length) return { novos: 0, ultimo: n };
+  const lin = ult + 1;
+  if (lin + novos.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), novos.length + 100);
+  sh.getRange(lin, 1, novos.length, 3).setValues(novos.map(r => [r.numero, r.data, r.dezenas.join(" ")]));
+  sh.getRange(lin, 26, novos.length, 1).setFormulasR1C1(novos.map(() => ['=IF(R[0]C1="","",SUMPRODUCT(COUNTIF(R[-1]C4:R[-1]C23,R[0]C4:R[0]C23)))']));
+  return { novos: novos.length, ultimo: n };
+}
+
+function buscaConcurso(num) {
+  const fontes = [
+    "https://servicebus2.caixa.gov.br/portaldeloterias/api/lotomania/" + num,
+    "https://loteriascaixa-api.herokuapp.com/api/lotomania/" + num
+  ];
+  for (const url of fontes) {
+    try {
+      const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" } });
+      if (res.getResponseCode() !== 200) continue;
+      const j = JSON.parse(res.getContentText());
+      const numero = +(j.numero || j.concurso);
+      const dz = j.listaDezenas || j.dezenas;
+      const dt = j.dataApuracao || j.data;
+      if (numero !== num || !dz || dz.length !== 20 || !dt) continue;
+      const p = String(dt).split("/");
+      return { numero, data: new Date(+p[2], +p[1] - 1, +p[0]), dezenas: dz.map(Number).sort((a, b) => a - b) };
+    } catch (e) {}
+  }
+  return null;
 }
