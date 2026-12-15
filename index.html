@@ -153,7 +153,7 @@ ${N.mode==='ritmo'?`<div class="nctl"><span class="note" style="margin:0">Olhar 
 <div id="nfase"></div>
 <div class="nst" id="nst"></div>
 <div class="bar" style="margin-top:0"><a id="nwa" class="nwa" target="_blank" rel="noopener" href="https://wa.me/">Enviar lista no WhatsApp</a><button id="ncopy">Copiar lista</button></div>
-${N.src!=='loto'?`<div class="top50"><div><b>Top 50 do último sorteio</b><small id="t50i"></small></div><div class="bar" style="margin:8px 0 0"><a id="t50wa" class="nwa" target="_blank" rel="noopener" href="https://wa.me/">Exportar no WhatsApp</a><button id="t50cp">Copiar</button></div></div>`:''}
+${N.src!=='loto'?`<div class="top50"><div><b>Top 50 do último sorteio</b><small id="t50i"></small></div><div class="bar" style="margin:8px 0 0"><button id="t50img" class="nwa" style="border:0">Enviar imagem no WhatsApp</button><a id="t50wa" class="lnk" style="color:var(--rosa);font-weight:600;padding:0 6px;align-self:center" target="_blank" rel="noopener" href="https://wa.me/">Mandar em texto</a><button id="t50cp">Copiar</button></div><p class="note" id="t50st" style="margin:6px 0 0"></p><div></div></div>`:''}
 <div class="sec"><h3>Mapa dos números</h3><p class="note" style="margin:0 0 8px">Laranja saiu mais que o esperado, azul saiu menos. Embaixo: quantas vezes saiu.</p><div id="nheat"></div></div>
 <details class="sec"><summary>Colar números à mão</summary><p class="note">Cole os sorteios em ordem (espaço, vírgula ou linha). Na Lotomania, um concurso por linha.</p><textarea id="npaste"></textarea><button id="nuse" style="margin-top:8px">Usar estes números</button></details></main>`}
 function nParse(rows,s){const out=[];for(const r of rows){const c=r!=null?String(r):'';const ns=c.split(/[^0-9]+/).filter(x=>x!=='').map(Number).filter(n=>n>=s.lo&&n<=s.hi);if(!ns.length)continue;if(s.per===1)ns.forEach(n=>out.push([n]));else out.push(ns)}return out}
@@ -217,6 +217,27 @@ function t50Text(){const u=nUlt();if(!u)return'';const s=NS[N.src];
   let t=`*Top 50 do último sorteio · ${s.name}*\n${u.qtd} números${u.quando?' · '+u.quando:''}\n\n`;
   for(let i=0;i<50;i+=10)t+=u.top.slice(i,i+10).map((k,j)=>`${i+j+1}º ${k} (${u.cnt[k]}x)`).join(' | ')+'\n';
   t+=`\n*Pra marcar (em ordem):*\n${[...u.top].sort((a,b)=>a-b).join(' ')}\n`;return t}
+async function t50Img(){const u=nUlt();if(!u)return null;const s=NS[N.src];try{await document.fonts.ready}catch(e){}
+  const W=1080,P=56,cw=(W-2*P)/10,ch=112,rows=Math.ceil((s.hi-Math.floor(s.lo/10)*10+1)/10),dec0=Math.floor(s.lo/10);
+  const H=P+150+5*ch+90+rows*86+90;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const cac='#3b2418',cre='#f6eddc',lar='#d4651c',trg='#ead9b8',ink='#2e1c11',mut='#7a6250',J="'Josefin Sans',sans-serif",F="Figtree,system-ui,sans-serif";
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  x.fillStyle=cre;x.fillRect(0,0,W,H);x.fillStyle=cac;x.fillRect(0,0,W,150);
+  x.fillStyle=cre;x.font=`700 50px ${J}`;x.textBaseline='alphabetic';x.fillText('Top 50 do último sorteio',P,82);
+  x.font=`400 26px ${F}`;x.fillStyle='#d9c3b0';x.fillText(`Sorteador ${s.name} · ${u.qtd} números${u.quando?' · '+u.quando:''}`,P,124);
+  let y=150+40;x.fillStyle=ink;x.font=`600 30px ${J}`;x.fillText('Do que mais saiu pro que menos saiu',P,y);y+=24;
+  u.top.forEach((k,i)=>{const cx=P+(i%10)*cw,cy=y+Math.floor(i/10)*ch;x.fillStyle=i<10?lar:trg;rr(cx+4,cy+4,cw-8,ch-12,14);x.fill();
+    x.textAlign='center';x.fillStyle=i<10?'#fff':mut;x.font=`500 18px ${F}`;x.fillText(`${i+1}º`,cx+cw/2,cy+30);
+    x.fillStyle=i<10?'#fff':ink;x.font=`700 40px ${J}`;x.fillText(String(k),cx+cw/2,cy+72);
+    x.fillStyle=i<10?'#fff':mut;x.font=`500 18px ${F}`;x.fillText(`${u.cnt[k]}x`,cx+cw/2,cy+96);x.textAlign='left'});
+  y+=5*ch+56;x.fillStyle=ink;x.font=`600 30px ${J}`;x.fillText('Pra marcar, por dezena',P,y);y+=22;
+  const sel=new Set(u.top),lw=70,gw=(W-2*P-lw)/10;
+  for(let d=dec0;d<dec0+rows;d++){const cy=y+(d-dec0)*86;x.fillStyle=mut;x.font=`600 22px ${J}`;x.fillText(d===10?'100':`${d}0`,P,cy+50);
+    for(let j=0;j<10;j++){const k=d*10+j;if(k<s.lo||k>s.hi)continue;const cx=P+lw+j*gw,on=sel.has(k);
+      x.fillStyle=on?cac:'#fff';rr(cx+4,cy+6,gw-8,70,12);x.fill();if(!on){x.strokeStyle='#e6d6bb';x.lineWidth=2;x.stroke()}
+      x.textAlign='center';x.fillStyle=on?cre:'#c9b8a0';x.font=`${on?700:400} 32px ${J}`;x.fillText(String(k).padStart(2,'0'),cx+gw/2,cy+52);x.textAlign='left'}}
+  x.fillStyle=mut;x.font=`400 20px ${F}`;x.fillText('Celeste · números aleatórios',P,H-36);
+  return await new Promise(r=>c.toBlob(r,'image/png'))}
 function nExp(){const u=nUlt(),i=document.getElementById('t50i'),w=document.getElementById('t50wa');if(i)i.textContent=u?`${u.qtd} números${u.quando?' · '+u.quando:''}. Os 50 que mais saíram, com quantas vezes, e a lista em ordem pra marcar.`:'';if(w)w.href='https://wa.me/?text='+encodeURIComponent(t50Text());
 const a=document.getElementById('nwa');if(a)a.href='https://wa.me/?text='+encodeURIComponent(nText())}
 function nAll(){nDraw();nStats();nHeat();nFases();nExp();const i=document.getElementById('nnum');if(i){i.min=NS[N.src].lo;i.max=NS[N.src].hi;i.value=N.sel==null?'':N.sel}}
@@ -234,6 +255,10 @@ function numBind(){const $=id=>document.getElementById(id);
 $('nsrc').onclick=e=>{const b=e.target.closest('button');if(!b)return;N.src=b.dataset.ns;N.sel=null;N.res='';N.draws=[];N.cum={};const y=scrollY;app.innerHTML=numView();numBind();scrollTo(0,y)};
 $('nnum').oninput=e=>nSel(e.target.value===''?null:parseInt(e.target.value,10));
 $('nall').onclick=()=>nSel(null);
+const ti=$('t50img');if(ti)ti.onclick=async()=>{const st=$('t50st');ti.disabled=true;try{const b=await t50Img();if(!b)return;const f=new File([b],`top50-${N.src==='s60'?'1a60':'0a100'}.png`,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});st.textContent=''}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();st.textContent='A imagem foi baixada. Aí é só mandar pelo WhatsApp.'}}
+  catch(e){if(e&&e.name!=='AbortError')st.textContent='Não consegui gerar a imagem: '+(e.message||e)}ti.disabled=false};
 const tc=$('t50cp');if(tc)tc.onclick=async()=>{try{await navigator.clipboard.writeText(t50Text());tc.textContent='Copiado'}catch(e){tc.textContent='Não deu pra copiar'}setTimeout(()=>{tc.textContent='Copiar'},2000)};
 const so=$('nsort');if(so)so.onclick=async()=>{const q=+$('nqtd').value;so.disabled=true;so.textContent='Sorteando…';
   try{const r=await api('sortear',{qtd:q});const v=r[N.src]||[];
