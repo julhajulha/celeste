@@ -270,7 +270,7 @@ function organizar() {
   });
 }
 // Arquivo ou pasta, pelo ID
-function item(id) { try { return DriveApp.getFolderById(id); } catch (e) { return DriveApp.getFileById(id); } }
+function item(id) { const f = DriveApp.getFileById(id); return f.getMimeType() === MimeType.FOLDER ? DriveApp.getFolderById(id) : f; }
 function desfazerOrganizar() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ORGANIZAR");
   const n = sh.getLastRow(); if (n < 2) return;
