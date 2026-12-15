@@ -255,16 +255,22 @@ function inventarioDrive() {
 }
 
 // ---- Organizar: move os arquivos marcados na aba ORGANIZAR ----
-// Colunas: Mover? | Arquivo | Está em | Vai para | ID do arquivo | ID da pasta destino | Situação | Pasta original (pra desfazer)
+// Colunas: Mover? | Arquivo | Está em | Vai para | ID | ID da pasta destino | Situação | Pasta original | Abrir | Como (mover ou atalho)
 function organizar() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ORGANIZAR");
   const n = sh.getLastRow(); if (n < 2) return;
-  const v = sh.getRange(2, 1, n - 1, 8).getValues();
+  const v = sh.getRange(2, 1, n - 1, 10).getValues();
   v.forEach((r, k) => {
-    if (r[0] !== true || String(r[6]).indexOf("movido") === 0) return;
+    if (r[0] !== true || /^(movido|atalho criado)/.test(String(r[6]))) return;
     try {
+      const destino = DriveApp.getFolderById(r[5]);
+      if (String(r[9]).trim() === "atalho") {
+        const at = destino.createShortcut(r[4]);
+        sh.getRange(k + 2, 7, 1, 2).setValues([["atalho criado " + new Date().toLocaleString("pt-BR"), "atalho:" + at.getId()]]);
+        return;
+      }
       const f = item(r[4]), ps = f.getParents(), orig = ps.hasNext() ? ps.next().getId() : "";
-      f.moveTo(DriveApp.getFolderById(r[5]));
+      f.moveTo(destino);
       sh.getRange(k + 2, 7, 1, 2).setValues([["movido " + new Date().toLocaleString("pt-BR"), orig]]);
     } catch (e) { sh.getRange(k + 2, 7).setValue("erro: " + e.message); }
   });
@@ -276,8 +282,11 @@ function desfazerOrganizar() {
   const n = sh.getLastRow(); if (n < 2) return;
   const v = sh.getRange(2, 1, n - 1, 8).getValues();
   v.forEach((r, k) => {
-    if (String(r[6]).indexOf("movido") !== 0 || !r[7]) return;
-    try { item(r[4]).moveTo(DriveApp.getFolderById(r[7])); sh.getRange(k + 2, 7).setValue("devolvido"); }
+    if (!/^(movido|atalho criado)/.test(String(r[6])) || !r[7]) return;
+    try {
+      if (String(r[7]).indexOf("atalho:") === 0) { DriveApp.getFileById(String(r[7]).slice(7)).setTrashed(true); sh.getRange(k + 2, 7).setValue("atalho apagado"); return; }
+      item(r[4]).moveTo(DriveApp.getFolderById(r[7])); sh.getRange(k + 2, 7).setValue("devolvido");
+    }
     catch (e) { sh.getRange(k + 2, 7).setValue("erro ao devolver: " + e.message); }
   });
 }
