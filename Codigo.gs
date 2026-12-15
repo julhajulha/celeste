@@ -67,26 +67,28 @@ function aba() {
 
 function regLer() {
   const sh = aba(), n = sh.getLastRow();
-  if (n < 2) return { paes: [], queijos: [] };
+  if (n < 2) return { paes: [], queijos: [], alquimias: [] };
   const vs = sh.getRange(2, 1, n - 1, 6).getValues();
-  const paes = [], queijos = [];
+  const paes = [], queijos = [], alquimias = [];
   vs.forEach(r => {
     if (!r[0] || !r[5]) return;
     let o; try { o = JSON.parse(r[5]); } catch (e) { return; }
     o.id = String(r[0]);
-    (r[1] === "pao" ? paes : queijos).push(o);
+    if (r[1] === "pao") paes.push(o);
+    else if (r[1] === "alquimia" || o.cat === "alq") alquimias.push(o);
+    else queijos.push(o);
   });
-  return { paes, queijos };
+  return { paes, queijos, alquimias };
 }
 
 function regSalvar(i) {
-  const o = i.reg || {}, tipo = i.tipo === "pao" ? "pao" : "queijo";
+  const o = i.reg || {}, tipo = i.tipo === "pao" ? "pao" : i.tipo === "alquimia" ? "alquimia" : "queijo";
   if (!o.id) throw new Error("Registro sem id.");
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = aba(), n = sh.getLastRow();
     const ids = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [];
-    const row = [o.id, tipo, o.data || "", tipo === "pao" ? (o.receita || "Pão") : (o.tipo || "Queijo"),
+    const row = [o.id, tipo, o.data || "", tipo === "pao" ? (o.receita || "Pão") : tipo === "alquimia" ? (o.nome || "Alquimia") : (o.tipo || "Queijo"),
       tipo === "pao" ? (o.nota ? o.nota + " estrelas" : "") : (o.status || ""), JSON.stringify(o), new Date()];
     const k = ids.indexOf(String(o.id));
     if (k >= 0) sh.getRange(k + 2, 1, 1, row.length).setValues([row]);

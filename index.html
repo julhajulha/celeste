@@ -54,6 +54,17 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 .acts{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .conf{background:var(--card);border:1px solid var(--rosa);border-radius:14px;padding:12px;margin-top:10px}
 .note{font-size:13px;color:var(--mut);margin-top:8px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.calh{display:flex;gap:6px;align-items:center;margin-bottom:8px}.calh select{width:auto;flex:1;margin:0}.calh button{min-width:44px;padding:0}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cg .wd{font-size:12px;color:var(--mut);padding:2px 0}
+.cg button{min-height:42px;padding:0;border-radius:10px;background:none;font-weight:400;position:relative;font-size:15px}
+.cg button.tem{background:var(--trigo);font-weight:600}.cg button.tem::after{content:'';position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--rosa)}
+.cg button.hoje{outline:1px solid var(--rosa)}.cg button.sel{background:var(--rosa);color:#fff}.cg button.sel::after{background:#fff}
+.dia{margin-top:10px}.dia h3{font-size:17px;margin:4px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.chips button{min-height:36px;padding:0 12px;border-radius:20px;font-weight:500;font-size:14px;background:var(--card);border:1px solid var(--line)}.chips button.on{background:var(--navy);color:#f6eddc;border-color:var(--navy)}
+.busca{margin:0 0 4px}
+.pill.ferm{background:var(--navy);color:#f6eddc}
 .gate{position:fixed;inset:0;background:var(--cac);color:#fbefe3;display:none;align-items:center;justify-content:center;padding:24px;z-index:9}
 .gate.on{display:flex}.gate form{width:min(340px,100%);text-align:center}.gate img{width:96px;height:96px;border-radius:24px}
 .gate h1{font-size:40px;margin:14px 0 4px}.gate p{color:#d9c3b0;margin:0 0 18px;font-size:15px}
@@ -77,7 +88,7 @@ async function api(tool,input){let r;
   return j.payload}
 
 const app=document.getElementById('app');
-let S={paes:[],queijos:[]};try{const l=JSON.parse(localStorage.getItem('cel_dados')||'null');if(l)S=l}catch(e){}
+let S={paes:[],queijos:[],alq:[]};try{const l=JSON.parse(localStorage.getItem('cel_dados')||'null');if(l)S=l}catch(e){}if(!S.alq)S.alq=[];
 let status='';
 const guarda=()=>{try{localStorage.setItem('cel_dados',JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,8 +111,14 @@ const QJ=[
 ['Salga',[['salga','Método','sel',['','Salmoura','Sal seco','Sal na massa']],['salgaDet','Concentração e tempo','text'],['peso','Peso final (g)','num']]],
 ['Cura',[['status','Situação','sel',['fresco','curando','pronto','consumido']],['curaInicio','Início da cura','date'],['curaDias','Dias de cura previstos','num'],['ambiente','Temperatura / umidade','text'],['cuidados','Cuidados (lavar, untar, virar…)','text']]],
 ['Resultado',[['nota','Nota geral','stars'],['textura','Textura','text'],['sabor','Sabor','text'],['casca','Casca','text'],['consideracoes','Considerações quando pronto','area'],['proxima','Pra próxima vez','area']]]];
-let draft=null,confirmDel=false;
-function route(){const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
+const CATS=['Kombucha · 1ª fermentação','Kombucha · 2ª fermentação','Kefir','Tintura','Conserva','Vinagre','Licor','Molho','Outro'];
+const ALQ=[
+['Básico',[['nome','Nome','text'],['categoria','Tipo','sel',CATS],['data','Data','date'],['hora','Hora','time']]],
+['Receita',[['ingredientes','Ingredientes (quantidade antes do item)','area'],['preparo','Como fiz','area'],['rendimento','Rendimento / garrafas','text'],['ph','pH','text']]],
+['Resultado',[['status','Situação','sel',['','fermentando','na geladeira','pronto','acabou']],['nota','Nota geral','stars'],['consideracoes','Considerações','area'],['proxima','Pra próxima vez','area']]]];
+const FILTROS=[['','Todas'],['Kombucha','Kombucha'],['Kefir','Kefir'],['Tintura','Tinturas'],['Conserva','Conservas'],['Licor','Licores'],['Molho','Molhos'],['Vinagre','Vinagres']];
+let draft=null,confirmDel=false,FIL='',CAL=null,BUSCA='';
+function route(){const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo|alq)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo'||h==='novo-alq')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 function header(sub){return`<header class="top"><div class="in">${LOGO}<div><h1>Celeste</h1>${sub?`<p>${esc(sub)}</p>`:''}</div><div class="st" id="st">${esc(status)}</div></div></header>`}
 const PASTAS={casa:'1gf4OipVoDoR2iI2FuiTHY_GR7237pQPz',saude:'11i_Y7QtUOAv-YZ7_Fomsp3ojhCn1nr0u',financas:'1-YYoYvpiiydFmWEeYkNINkA3l1Mpw_Qb',capoeira:'1fLSDMoTZMyYPUT5i7gHh6uaNhMKt3pAX',ervas:'1gMjyVYbdZDNJzb8QWGI_vVqZsCo7U6hZ',docs:'1rPPL7z71gklnebjaCeSw51I01je_4v_-',cv:'1F4zu93kFSAJz68ZPVcY767dAXxGgPgnM',comlh:'1OI6HR0aG-anmMA9oQKjWWmk7b1rci6vM',projetos:'1dJrOyMVOmlVi0twN1E0dfWtc39dReluv',cursos:'1g0J3QXM3IlJ2WFSl1tUiQaOYFrodPtu5'};
@@ -112,27 +129,62 @@ if(d==null)m='Preencha o início da cura';else if(t){pct=Math.min(100,Math.round
 return`<button class="cc" data-go="queijo-${esc(q.id)}"><b>${esc(q.tipo||'Queijo')}</b> <span class="m">· ${esc(q.leite||'')}</span><div class="m">${esc(m)}</div><div class="pg"><i style="width:${pct}%"></i></div></button>`}
 function alq(){const cur=S.queijos.filter(q=>q.status==='curando');
 const qs=[...S.queijos].sort((a,b)=>(b.data||'').localeCompare(a.data||''));const ps=[...S.paes].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+const as=[...S.alq].filter(a=>!FIL||(a.categoria||'').startsWith(FIL)).sort((a,b)=>(b.data||'9').localeCompare(a.data||'9'));
 return header('alquimias')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div>
+<div class="sec"><h3>Buscar</h3><input id="busca" class="busca" type="search" placeholder="kombucha, jabuticaba, tintura…" value="${esc(BUSCA)}" aria-label="Buscar nas alquimias"><div id="bres"></div></div>
+<div class="sec"><h3>Calendário</h3><div class="cal" id="cal">${calHtml()}</div></div>
 <div class="sec"><h3>Queijos em cura</h3><div class="cure">${cur.length?cur.map(cureCard).join(''):'<p class="empty">Nenhum queijo em cura agora.</p>'}</div></div>
+<div class="sec"><div class="bar"><h2>Fermentados e conservas</h2><button class="pri" data-go="novo-alq">+ Alquimia</button></div>
+<div class="chips">${FILTROS.map(([k,l])=>`<button type="button" data-fil="${esc(k)}" class="${FIL===k?'on':''}">${l}</button>`).join('')}</div>
+${as.length?as.map(alqRow).join(''):'<p class="empty">Nada aqui ainda.</p>'}</div>
 <div class="sec"><div class="bar"><h2>Pães</h2><button class="pri" data-go="novo-pao">+ Fornada</button></div>
 ${ps.length?ps.map(p=>`<button class="row" data-go="pao-${esc(p.id)}"><span class="d">${br(p.data)}</span><span class="t">${esc(p.receita||'Pão')}<small>${esc(p.alteracoes||p.consideracoes||'')}</small></span><span class="pill">${p.nota?'★'.repeat(p.nota):'—'}</span></button>`).join(''):'<p class="empty">Nenhuma fornada ainda. Toque em + Fornada na próxima vez que fizer o multigrãos.</p>'}</div>
 <div class="sec"><div class="bar"><h2>Queijos</h2><button class="pri" data-go="novo-queijo">+ Queijo</button></div>
 ${qs.map(q=>`<button class="row" data-go="queijo-${esc(q.id)}"><span class="d">${br(q.data)}</span><span class="t">${esc(q.tipo||'Queijo')}<small>${esc([q.leite,q.litros?q.litros+' L':'',q.peso?q.peso+' g':''].filter(Boolean).join(' · '))}</small></span><span class="pill ${q.status==='curando'?'curando':''}">${esc(q.status||'')}</span></button>`).join('')}</div></main>`}
+function alqRow(a){return`<button class="row" data-go="alq-${esc(a.id)}"><span class="d">${a.data?br(a.data)+'<br><small>'+pd(a.data).getFullYear()+'</small>':'sem data'}</span><span class="t">${esc(a.nome||'Alquimia')}<small>${esc([a.categoria,a.rendimento].filter(Boolean).join(' · '))}</small></span>${a.status?`<span class="pill ${a.status==='fermentando'?'ferm':''}">${esc(a.status)}</span>`:''}</button>`}
+/* eventos pro calendário: data de cada registro + anotações do diário */
+function eventos(){const E=[];const add=(k,x,nome)=>{if(x.data)E.push({d:x.data,k,x,nome,n:x.hora?'feito às '+x.hora:'feito'});(x.diario||[]).forEach(e=>{if(e.d)E.push({d:e.d,k,x,nome,n:e.n})})};
+S.alq.forEach(a=>add('alq',a,a.nome||'Alquimia'));S.paes.forEach(p=>add('pao',p,p.receita||'Pão'));S.queijos.forEach(q=>add('queijo',q,'Queijo '+(q.tipo||'')));return E}
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const ymd=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function evRow(e){return`<button class="row" data-go="${e.k}-${esc(e.x.id)}"><span class="d">${br(e.d)}</span><span class="t">${esc(e.nome)}<small>${esc(e.n)}</small></span></button>`}
+function calHtml(){const E=eventos();if(!CAL){const t=new Date();CAL={y:t.getFullYear(),m:t.getMonth(),sel:null}}
+const tem={};E.forEach(e=>{tem[e.d]=(tem[e.d]||0)+1});
+const anos=new Set([new Date().getFullYear(),CAL.y]);E.forEach(e=>anos.add(+e.d.slice(0,4)));const AN=[...anos].sort();
+const ini=new Date(CAL.y,CAL.m,1).getDay(),nd=new Date(CAL.y,CAL.m+1,0).getDate(),hj=today();
+let g=['D','S','T','Q','Q','S','S'].map(w=>`<span class="wd">${w}</span>`).join('');for(let i=0;i<ini;i++)g+='<span></span>';
+for(let d=1;d<=nd;d++){const k=ymd(CAL.y,CAL.m,d);g+=`<button type="button" data-dia="${k}" class="${tem[k]?'tem':''} ${k===hj?'hoje':''} ${k===CAL.sel?'sel':''}" aria-label="${d} de ${MESES[CAL.m]}${tem[k]?', '+tem[k]+' registro'+(tem[k]>1?'s':''):''}">${d}</button>`}
+const doMes=E.filter(e=>e.d.startsWith(ymd(CAL.y,CAL.m,1).slice(0,7))).sort((a,b)=>a.d.localeCompare(b.d));
+const lista=CAL.sel?E.filter(e=>e.d===CAL.sel):doMes;
+const tit=CAL.sel?(()=>{const d=pd(CAL.sel);return d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()})():'Tudo de '+MESES[CAL.m];
+return`<div class="calh"><button type="button" data-cm="-1" aria-label="Mês anterior">‹</button><select id="cm" aria-label="Mês">${MESES.map((n,i)=>`<option value="${i}" ${i===CAL.m?'selected':''}>${n}</option>`).join('')}</select><select id="cy" aria-label="Ano">${AN.map(a=>`<option ${a===CAL.y?'selected':''}>${a}</option>`).join('')}</select><button type="button" data-cm="1" aria-label="Próximo mês">›</button></div>
+<div class="cg">${g}</div><div class="dia"><h3>${esc(tit)}${CAL.sel?' <button type="button" class="lnk" data-dia="">ver o mês</button>':''}</h3>${lista.length?lista.map(evRow).join(''):'<p class="empty">Nenhum registro '+(CAL.sel?'nesse dia':'nesse mês')+'.</p>'}</div>`}
+function calBind(){const c=document.getElementById('cal');if(!c)return;const re=()=>{c.innerHTML=calHtml();calBind()};
+c.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{CAL.m+=+b.dataset.cm;if(CAL.m<0){CAL.m=11;CAL.y--}if(CAL.m>11){CAL.m=0;CAL.y++}CAL.sel=null;re()});
+c.querySelectorAll('[data-dia]').forEach(b=>b.onclick=()=>{const k=b.dataset.dia;CAL.sel=k&&k!==CAL.sel?k:null;re()});
+document.getElementById('cm').onchange=e=>{CAL.m=+e.target.value;CAL.sel=null;re()};document.getElementById('cy').onchange=e=>{CAL.y=+e.target.value;CAL.sel=null;re()}}
+const sem=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function buscar(){const box=document.getElementById('bres');if(!box)return;const q=sem(BUSCA).trim();if(!q){box.innerHTML='';return}
+const ws=q.split(/\s+/);const all=[...S.alq.map(x=>['alq',x,x.nome||'Alquimia',x.categoria]),...S.paes.map(x=>['pao',x,x.receita||'Pão','pão']),...S.queijos.map(x=>['queijo',x,'Queijo '+(x.tipo||''),'queijo'])];
+const r=all.filter(([k,x,n,c])=>{const t=sem(JSON.stringify(x)+' '+n+' '+c);return ws.every(w=>t.includes(w))}).sort((a,b)=>(b[1].data||'').localeCompare(a[1].data||''));
+box.innerHTML=r.length?r.map(([k,x,n,c])=>`<button class="row" data-go="${k}-${esc(x.id)}"><span class="d">${x.data?br(x.data)+'<br><small>'+pd(x.data).getFullYear()+'</small>':'sem data'}</span><span class="t">${esc(n)}<small>${esc(c||'')}</small></span></button>`).join(''):'<p class="empty">Nada encontrado.</p>'}
+function alqBind(){calBind();const b=document.getElementById('busca');if(b){b.oninput=()=>{BUSCA=b.value;buscar()};buscar()}
+app.querySelectorAll('[data-fil]').forEach(c=>c.onclick=()=>{FIL=c.dataset.fil;const y=scrollY;render();scrollTo(0,y)})}
 function field([k,l,t,o],x){const v=x[k]??'';
-if(t==='area')return`<label class="w">${l}<textarea data-f="${k}">${esc(v)}</textarea></label>`;
+if(t==='area')return`<label class="w">${l}<textarea data-f="${k}" rows="${Math.min(14,String(v).split('\n').length+1)}" style="min-height:0">${esc(v)}</textarea></label>`;
 if(t==='sel')return`<label>${l}<select data-f="${k}">${o.map(a=>`<option ${a===v?'selected':''} value="${esc(a)}">${esc(a||'—')}</option>`).join('')}</select></label>`;
 if(t==='stars')return`<label class="w">${l}<span class="stars" data-stars="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=(+v||0)?'on':''}" aria-label="${n} estrela${n>1?'s':''}">★</button>`).join('')}</span></label>`;
 return`<label>${l}<input data-f="${k}" type="${t==='num'?'number':t}" ${t==='num'?'inputmode="decimal" step="any"':''} value="${esc(v)}"></label>`}
-function edit(r){const isP=r.k==='pao',list=isP?S.paes:S.queijos;let x=r.id?list.find(i=>i.id===r.id):draft;
-if(!x){x=draft=isP?{receita:'Pão multigrãos',data:today()}:{leite:'Cabra',data:today(),status:'fresco'}}
-const sch=isP?PAO:QJ;const titulo=r.id?(isP?(x.receita||'Pão'):(x.tipo||'Queijo')):(isP?'Nova fornada':'Novo queijo');
-let html=header(isP?'fornada de pão':'lote de queijo')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="alquimias">‹ Alquimias</button></div><h2 style="font-size:30px">${esc(titulo)}</h2><form id="fm">`;
+function edit(r){const isP=r.k==='pao',isA=r.k==='alq',list=isP?S.paes:isA?S.alq:S.queijos;let x=r.id?list.find(i=>i.id===r.id):draft;
+if(!x){x=draft=isP?{receita:'Pão multigrãos',data:today()}:isA?{categoria:CATS[0],data:today(),status:'fermentando'}:{leite:'Cabra',data:today(),status:'fresco'}}
+const sch=isP?PAO:isA?ALQ:QJ;const titulo=r.id?(isP?(x.receita||'Pão'):isA?(x.nome||'Alquimia'):(x.tipo||'Queijo')):(isP?'Nova fornada':isA?'Nova alquimia':'Novo queijo');
+let html=header(isP?'fornada de pão':isA?(x.categoria||'alquimia').toLowerCase():'lote de queijo')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="alquimias">‹ Alquimias</button></div><h2 style="font-size:30px">${esc(titulo)}</h2><form id="fm">`;
 for(const[s,fs]of sch){html+=`<fieldset><legend>${s}</legend><div class="f">${fs.map(f=>field(f,x)).join('')}${!isP&&s==='Salga'?'<div class="calc" id="rend"></div>':''}</div></fieldset>`}
-if(!isP){const lg=x.diario||[];html+=`<fieldset><legend>Diário de cura</legend><ul class="log">${lg.length?lg.map((e,i)=>`<li><span>${br(e.d)}</span><b style="font-weight:400;flex:1">${esc(e.n)}</b><button type="button" class="lnk" data-dl="${i}" aria-label="Apagar anotação">×</button></li>`).join(''):'<li><span>Nenhuma anotação ainda</span></li>'}</ul><div class="f"><label>Data<input id="ld" type="date" value="${today()}"></label><label>O que fez / observou<input id="ln" placeholder="virei, lavei com salmoura…"></label></div><button type="button" id="ladd" style="margin-bottom:12px">+ Anotar no diário</button></fieldset>`}
+if(!isP){const lg=x.diario||[];html+=`<fieldset><legend>${isA?'Diário':'Diário de cura'}</legend><ul class="log">${lg.length?lg.map((e,i)=>`<li><span>${br(e.d)}</span><b style="font-weight:400;flex:1">${esc(e.n)}</b><button type="button" class="lnk" data-dl="${i}" aria-label="Apagar anotação">×</button></li>`).join(''):'<li><span>Nenhuma anotação ainda</span></li>'}</ul><div class="f"><label>Data<input id="ld" type="date" value="${today()}"></label><label>O que fez / observou<input id="ln" placeholder="${isA?'provei, foi pra geladeira…':'virei, lavei com salmoura…'}"></label></div><button type="button" id="ladd" style="margin-bottom:12px">+ Anotar no diário</button></fieldset>`}
 html+=`<div class="acts"><button class="pri" type="submit">Salvar</button>${r.id?`<button type="button" id="dup">Nova a partir desta</button><button type="button" class="lnk" id="del">Apagar</button>`:''}</div>${confirmDel?`<div class="conf">Apagar este registro de vez? <button type="button" class="pri" id="delok">Apagar</button> <button type="button" id="delno">Cancelar</button></div>`:''}</form><p class="note">Salva na planilha CELESTE e aparece em todos os seus aparelhos.</p></main>`;
-return{html,x,isP,list}}
+return{html,x,isP,isA,list}}
 function collect(x){app.querySelectorAll('[data-f]').forEach(e=>{const k=e.dataset.f;x[k]=e.type==='number'?(e.value===''?'':+e.value):e.value});if(x.status==='curando'&&!x.curaInicio&&x.data)x.curaInicio=x.data}
-function rend(){const el=document.getElementById('rend');if(!el)return;const L=+app.querySelector('[data-f=litros]').value,P=+app.querySelector('[data-f=peso]').value;el.textContent=L&&P?`Rendimento: ${(L/(P/1000)).toFixed(1).replace('.',',')} litros por kg · ${(P/L).toFixed(0)} g por litro`:'Preencha litros e peso final pra ver o rendimento.'}
+function rend(){const el=document.getElementById('rend');if(!el||!app.querySelector('[data-f=litros]'))return;const L=+app.querySelector('[data-f=litros]').value,P=+app.querySelector('[data-f=peso]').value;el.textContent=L&&P?`Rendimento: ${(L/(P/1000)).toFixed(1).replace('.',',')} litros por kg · ${(P/L).toFixed(0)} g por litro`:'Preencha litros e peso final pra ver o rendimento.'}
 
 /* ---- Projetos pessoais ---- */
 function proj(){return header('projetos pessoais')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div><div class="tiles"><button class="tile c1" data-go="numeros"><h2>NUMEROS ALEATORIOS</h2></button><button class="tile c2" data-go="pasta-${PASTAS.projetos}" data-pai=""><h2>Arquivos dos projetos</h2></button></div></main>`}
@@ -294,25 +346,25 @@ async function abrirPasta(id){app.innerHTML=pastaView(id,PC[id],PC[id]?'':'Abrin
 app.addEventListener('click',e=>{const b=e.target.closest('[data-pai]');if(b){PH[b.dataset.go.slice(6)]=b.dataset.pai}},true);
 /* ---- telas ---- */
 function render(){const r=route();if(r.v!=='edit'){draft=null;confirmDel=false}
-if(r.v==='home')app.innerHTML=home();else if(r.v==='alq')app.innerHTML=alq();else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else if(r.v==='pasta'){abrirPasta(r.id)}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
-function bindEdit(r,{x,isP,list}){const fm=document.getElementById('fm');
+if(r.v==='home')app.innerHTML=home();else if(r.v==='alq'){app.innerHTML=alq();alqBind()}else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else if(r.v==='pasta'){abrirPasta(r.id)}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
+function bindEdit(r,{x,isP,isA,list}){const K=r.k;const fm=document.getElementById('fm');
 fm.addEventListener('input',rend);
 app.querySelectorAll('[data-stars]').forEach(g=>g.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;x[g.dataset.stars]=+b.dataset.n;g.querySelectorAll('button').forEach(s=>s.classList.toggle('on',+s.dataset.n<=x[g.dataset.stars]))}));
-fm.addEventListener('submit',ev=>{ev.preventDefault();collect(x);if(!r.id){x.id=uid(isP?'p':'q');list.push(x);draft=null}salvar(x,isP);go('alquimias')});
-const la=document.getElementById('ladd');if(la)la.onclick=()=>{const n=document.getElementById('ln').value.trim();if(!n){document.getElementById('ln').focus();return}collect(x);(x.diario=x.diario||[]).push({d:document.getElementById('ld').value||today(),n});x.diario.sort((a,b)=>a.d.localeCompare(b.d));if(r.id)salvar(x,isP);rerender()};
-app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{collect(x);x.diario.splice(+b.dataset.dl,1);if(r.id)salvar(x,isP);rerender()});
-const dup=document.getElementById('dup');if(dup)dup.onclick=()=>{collect(x);const c=JSON.parse(JSON.stringify(x));delete c.id;c.data=today();['nota','consideracoes','proxima','diario','miolo','casca','sabor','crescimento','textura','peso','curaInicio'].forEach(k=>delete c[k]);if(!isP)c.status='fresco';if(isP&&x.proxima)c.alteracoes='Da última vez anotei: '+x.proxima;draft=c;go(isP?'novo-pao':'novo-queijo')};
+fm.addEventListener('submit',ev=>{ev.preventDefault();collect(x);if(!r.id){x.id=uid(isP?'p':isA?'a':'q');list.push(x);draft=null}salvar(x,K);go('alquimias')});
+const la=document.getElementById('ladd');if(la)la.onclick=()=>{const n=document.getElementById('ln').value.trim();if(!n){document.getElementById('ln').focus();return}collect(x);(x.diario=x.diario||[]).push({d:document.getElementById('ld').value||today(),n});x.diario.sort((a,b)=>a.d.localeCompare(b.d));if(r.id)salvar(x,K);rerender()};
+app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{collect(x);x.diario.splice(+b.dataset.dl,1);if(r.id)salvar(x,K);rerender()});
+const dup=document.getElementById('dup');if(dup)dup.onclick=()=>{collect(x);const c=JSON.parse(JSON.stringify(x));delete c.id;c.data=today();['nota','consideracoes','proxima','diario','miolo','casca','sabor','crescimento','textura','peso','curaInicio'].forEach(k=>delete c[k]);if(isA){c.status='fermentando';delete c.hora;delete c.ph}else if(!isP)c.status='fresco';if((isP||isA)&&x.proxima)c[isP?'alteracoes':'preparo']='Da última vez anotei: '+x.proxima+(isA&&c.preparo?'\n\n'+c.preparo:'');draft=c;go('novo-'+K)};
 const del=document.getElementById('del');if(del)del.onclick=()=>{collect(x);confirmDel=true;rerender()};
 const dok=document.getElementById('delok');if(dok)dok.onclick=()=>{const i=list.indexOf(x);if(i>-1)list.splice(i,1);confirmDel=false;apagar(x.id);go('alquimias')};
 const dno=document.getElementById('delno');if(dno)dno.onclick=()=>{confirmDel=false;rerender()}}
 function rerender(){const y=window.scrollY;const r=route();const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend();window.scrollTo(0,y)}
-app.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){ev.preventDefault();if(b.dataset.go==='novo-pao'||b.dataset.go==='novo-queijo')draft=null;go(b.dataset.go)}});
+app.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){ev.preventDefault();if(/^novo-/.test(b.dataset.go))draft=null;go(b.dataset.go)}});
 function setSt(s){status=s;const e=document.getElementById('st');if(e)e.textContent=s}
 
 /* ---- salvar na planilha ---- */
-async function salvar(x,isP){guarda();setSt('salvando…');try{await api('reg_salvar',{tipo:isP?'pao':'queijo',reg:x});setSt('salvo')}catch(e){setSt('não salvou: '+e.message)}}
+async function salvar(x,k){if(k===true)k='pao';if(k===false)k='queijo';if(k==='alq'){x.cat='alq';x.tipo=x.nome||'Alquimia'}guarda();setSt('salvando…');try{await api('reg_salvar',{tipo:k==='alq'?'alquimia':k,reg:x});setSt('salvo')}catch(e){setSt('não salvou: '+e.message)}}
 async function apagar(id){guarda();setSt('apagando…');try{await api('reg_apagar',{id});setSt('apagado')}catch(e){setSt('não apagou: '+e.message)}}
-async function carregar(){setSt('atualizando…');try{const d=await api('reg_ler');S={paes:d.paes||[],queijos:d.queijos||[]};guarda();setSt('');const r=route();if(r.v==='alq'||r.v==='home')render()}catch(e){setSt('sem conexão')}}
+async function carregar(){setSt('atualizando…');try{const d=await api('reg_ler');const qq=d.queijos||[];S={paes:d.paes||[],queijos:qq.filter(o=>o.cat!=='alq'),alq:[...(d.alquimias||[]),...qq.filter(o=>o.cat==='alq')]};guarda();setSt('');const r=route();if(r.v==='alq'||r.v==='home')render()}catch(e){setSt('sem conexão')}}
 
 /* ---- senha ---- */
 function pedirSenha(m){document.getElementById('gate').classList.add('on');const g=document.getElementById('gmsg');if(m){g.textContent=m;g.className='err'}setTimeout(()=>document.getElementById('gpin').focus(),50)}
