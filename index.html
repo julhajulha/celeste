@@ -79,12 +79,13 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 <script>
 {
 /* ---- conexão com a planilha (Apps Script) ---- */
+const PUB=new URLSearchParams(location.search).has("ervas");
 const API="https://script.google.com/macros/s/AKfycbzODT3Yz0QUOX5DCH2-wBk-M0ecmqAgoVHxjvNoozqBgKVpi4WomdaQ53U_7dVOwL6G/exec";
 const senha=()=>{try{return localStorage.getItem("cel_senha")||""}catch(e){return window._s||""}};
 async function api(tool,input){let r;
-  try{r=await fetch(API,{method:"POST",body:JSON.stringify({k:senha(),tool,input:input||{}})})}catch(e){throw new Error("Sem internet ou a planilha não respondeu.")}
+  try{r=await fetch(API,{method:"POST",body:JSON.stringify({k:PUB?"":senha(),tool:PUB&&tool==="ervas"?"ervas_pub":tool,input:input||{}})})}catch(e){throw new Error("Sem internet ou a planilha não respondeu.")}
   let j;try{j=await r.json()}catch(e){throw new Error("A planilha respondeu de um jeito estranho.")}
-  if(!j.ok){if(/Senha errada/.test(j.erro)){try{localStorage.removeItem("cel_senha")}catch(e){}pedirSenha("Senha errada. Tenta de novo.")}throw new Error(j.erro)}
+  if(!j.ok){if(!PUB&&/Senha errada/.test(j.erro)){try{localStorage.removeItem("cel_senha")}catch(e){}pedirSenha("Senha errada. Tenta de novo.")}throw new Error(j.erro)}
   return j.payload}
 
 const app=document.getElementById('app');
@@ -118,7 +119,7 @@ const ALQ=[
 ['Resultado',[['status','Situação','sel',['','fermentando','na geladeira','pronto','acabou']],['nota','Nota geral','stars'],['consideracoes','Considerações','area'],['proxima','Pra próxima vez','area']]]];
 const FILTROS=[['','Todas'],['Kombucha','Kombucha'],['Kefir','Kefir'],['Tintura','Tinturas'],['Conserva','Conservas'],['Licor','Licores'],['Molho','Molhos'],['Vinagre','Vinagres']];
 let draft=null,confirmDel=false,FIL='',CAL=null,BUSCA='';
-function route(){const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h==='financas')return{v:'fin'};if(h==='ervas')return{v:'ervas'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo|alq)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo'||h==='novo-alq')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
+function route(){if(PUB)return{v:'ervas'};const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h==='financas')return{v:'fin'};if(h==='ervas')return{v:'ervas'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo|alq)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo'||h==='novo-alq')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 function header(sub){return`<header class="top"><div class="in">${LOGO}<div><h1>Celeste</h1>${sub?`<p>${esc(sub)}</p>`:''}</div><div class="st" id="st">${esc(status)}</div></div></header>`}
 const PASTAS={casa:'1gf4OipVoDoR2iI2FuiTHY_GR7237pQPz',saude:'11i_Y7QtUOAv-YZ7_Fomsp3ojhCn1nr0u',financas:'1-YYoYvpiiydFmWEeYkNINkA3l1Mpw_Qb',capoeira:'1fLSDMoTZMyYPUT5i7gHh6uaNhMKt3pAX',ervas:'1gMjyVYbdZDNJzb8QWGI_vVqZsCo7U6hZ',docs:'1rPPL7z71gklnebjaCeSw51I01je_4v_-',cv:'1F4zu93kFSAJz68ZPVcY767dAXxGgPgnM',comlh:'1OI6HR0aG-anmMA9oQKjWWmk7b1rci6vM',projetos:'1dJrOyMVOmlVi0twN1E0dfWtc39dReluv',cursos:'1g0J3QXM3IlJ2WFSl1tUiQaOYFrodPtu5'};
@@ -422,8 +423,8 @@ async function abrirFin(){app.innerHTML=finView();finBind();finDraw();
 /* ---- Ervas (herbário com jogo) ---- */
 const EV={d:null,aba:'herb',sel:null,q:'',mals:[],quiz:null,msg:'Abrindo o herbário…',bq:''};
 try{const c=JSON.parse(localStorage.getItem('cel_ervas')||'null');if(c){EV.d=c;EV.msg=''}}catch(e){}
-const EVP=(()=>{let p=null;try{p=JSON.parse(localStorage.getItem('cel_ervas_p')||'null')}catch(e){}return Object.assign({xp:0,dom:{},dias:[],rodadas:0,perfeitas:0,acertos:0,conq:[],estudo:''},p||{})})();
-const evSalva=()=>{try{localStorage.setItem('cel_ervas_p',JSON.stringify(EVP))}catch(e){}};
+const EVP=(()=>{let p=null;try{p=JSON.parse(localStorage.getItem(PUB?'cel_ervas_pp':'cel_ervas_p')||'null')}catch(e){}return Object.assign({xp:0,dom:{},dias:[],rodadas:0,perfeitas:0,acertos:0,conq:[],estudo:''},p||{})})();
+const evSalva=()=>{try{localStorage.setItem(PUB?'cel_ervas_pp':'cel_ervas_p',JSON.stringify(EVP))}catch(e){}};
 const NIV=[[0,'Semente'],[60,'Broto'],[180,'Aprendiz de erveira'],[400,'Erveira'],[750,'Raizeira'],[1200,'Curandeira'],[2000,'Guardiã da mata']];
 const evNivel=()=>{let i=0;NIV.forEach((n,k)=>{if(EVP.xp>=n[0])i=k});const a=NIV[i][0],b=NIV[i+1]?NIV[i+1][0]:a;return{i,nome:NIV[i][1],prox:NIV[i+1]?NIV[i+1][1]:'',pct:b>a?Math.round((EVP.xp-a)/(b-a)*100):100,falta:b-EVP.xp}};
 const evSeq=()=>{const ds=[...new Set(EVP.dias)].sort().reverse();if(!ds.length)return 0;let n=0,d=pd(today());if(ds[0]!==today()){d.setDate(d.getDate()-1)}for(const x of ds){const y=ymd(d.getFullYear(),d.getMonth(),d.getDate());if(x===y){n++;d.setDate(d.getDate()-1)}else if(x<y)break}return n};
@@ -462,20 +463,21 @@ function evNovaRodada(foco){const n=foco!=null?5:10;const qs=[];let g=0;while(qs
   EV.quiz={qs,i:0,ok:0,combo:0,xp:0,resp:null,foco,fim:false,novas:[]};EV.aba='jogo';EV.sel=null}
 
 function evTopo(){const n=evNivel(),s=evSeq(),dm=evDom(),t=EV.d?EV.d.ervas.length:0;
+  return`<div class="evtop2"><div><b>${esc(n.nome)}</b><span>${EVP.xp} XP</span></div><div class="pg"><i style="width:${n.pct}%"></i></div><small>${dm} de ${t} ervas dominadas${s>1?` · ${s} dias seguidos`:''}</small></div>`;
   return`<div class="evtop"><div class="evlv"><small>Nível ${n.i+1}</small><b>${esc(n.nome)}</b><div class="pg"><i style="width:${n.pct}%"></i></div><small>${EVP.xp} XP${n.prox?` · faltam ${n.falta} pra ${esc(n.prox)}`:' · nível máximo'}</small></div>
   <div class="evnum"><div><b>${dm}<span>/${t}</span></b><small>dominadas</small></div><div><b>${s}</b><small>${s===1?'dia seguido':'dias seguidos'}</small></div></div></div>`}
-function evTabs(){return`<div class="nseg evtabs">${[['herb','Herbário'],['curar','O que eu preciso?'],['jogo','Desafio'],['rec','Receitas']].map(([k,t])=>`<button data-eva="${k}" class="${EV.aba===k?'on':''}">${t}</button>`).join('')}</div>`}
+function evTabs(){return`<div class="nseg evtabs">${[['herb','Ervas'],['curar','Usos'],['jogo','Desafio'],['rec','Receitas']].map(([k,t])=>`<button data-eva="${k}" class="${EV.aba===k?'on':''}">${t}</button>`).join('')}</div>`}
 
 function evCard(e){const k=evIdx(e.nome),dm=EVP.dom[e.nome]||0;
-  return`<button class="evc m${dm}" data-evs="${k}"><span class="evp" title="poderes">${e.usos.length}</span><b>${esc(e.nome)}</b><i>${esc((e.cient||'').split(/ ou |\(/)[0])}</i>${evStars(dm)}${evAlerta(e)?'<span class="eva" aria-label="cuidado">!</span>':''}</button>`}
+  return`<button class="evc m${dm}" data-evs="${k}"><b>${esc(e.nome)}</b>${evStars(dm)}${evAlerta(e)?'<span class="eva" aria-label="cuidado">!</span>':''}</button>`}
 function evHerb(){const E=EV.d.ervas;const q=evNorm(EV.bq);
   if(EV.sel!=null)return evFicha(E[EV.sel]);
   const dd=evErvaDoDia();const fez=EVP.estudo===today();
   const lst=E.filter(e=>!q||evNorm(e.nome+' '+e.cient+' '+e.outros+' '+e.usos.join(' ')).includes(q));
-  return`${dd?`<div class="evdia"><small>Erva do dia</small><b>${esc(dd.nome)}</b><p>${esc(dd.usos.slice(0,5).join(' · ')||dd.obs)}</p><button class="${fez?'':'pri'}" data-evs="${evIdx(dd.nome)}" data-estudo="1">${fez?'Já estudou hoje ✓':'Estudar (+5 XP)'}</button></div>`:''}
-  <input class="busca" type="search" id="evbq" placeholder="Buscar erva, nome científico ou uso" value="${esc(EV.bq)}" aria-label="Buscar erva">
+  return`${dd?`<button class="evdia2" data-evs="${evIdx(dd.nome)}" data-estudo="1"><span><small>Erva do dia</small><b>${esc(dd.nome)}</b></span><em>${fez?'estudada ✓':'+5 XP'}</em></button>`:''}
+  <input class="busca" type="search" id="evbq" placeholder="Buscar erva" value="${esc(EV.bq)}" aria-label="Buscar erva">
   <div class="evgrid">${lst.map(evCard).join('')||'<p class="empty">Nenhuma erva com isso.</p>'}</div>
-  <p class="note">O número no canto é quantos poderes a erva tem na planilha. As estrelas enchem quando você acerta perguntas sobre ela no Desafio.</p>`}
+`}
 function evFicha(e){const dm=EVP.dom[e.nome]||0;const p=evPrep(e.preparo);const dose=p?evDoseTxt(p):'';
   return`<div class="bar"><button class="lnk" data-evs="">‹ Herbário</button></div>
   <div class="evf m${dm}"><div class="evfh"><div><h2>${esc(e.nome)}</h2>${e.cient?`<i>${esc(e.cient)}</i>`:''}</div>${evStars(dm)}</div>
@@ -487,16 +489,16 @@ function evFicha(e){const dm=EVP.dom[e.nome]||0;const p=evPrep(e.preparo);const 
   <h3>${e.usos.length} poderes</h3><div class="chips">${e.usos.map(u=>`<button data-evu="${esc(u)}">${esc(u)}</button>`).join('')||'<span class="empty">Ainda sem usos marcados na planilha.</span>'}</div>
   ${e.usos.length||e.cient||evPrep(e.preparo)?`<button class="pri" style="margin-top:14px;width:100%" data-evtreino="${evIdx(e.nome)}">Treinar esta erva (5 perguntas)</button>`:''}</div>`}
 
-function evCurar(){const E=EV.d.ervas;const all=[...new Set(E.flatMap(e=>e.usos))].sort((a,b)=>a.localeCompare(b,'pt'));const q=evNorm(EV.q);
+function evCurar(){const E=EV.d.ervas;const cnt={};E.forEach(e=>e.usos.forEach(u=>cnt[u]=(cnt[u]||0)+1));const q=evNorm(EV.q);const all=Object.keys(cnt).filter(u=>!q||evNorm(u).includes(q)).sort((a,b)=>q?a.localeCompare(b,'pt'):cnt[b]-cnt[a]).filter(u=>q||!EV.mals.includes(u)).slice(0,q?999:12);
   const sel=EV.mals;const rk=sel.length?E.map(e=>({e,n:sel.filter(u=>e.usos.includes(u)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n||b.e.usos.length-a.e.usos.length):[];
-  return`<p class="note" style="margin-top:0">Escolhe um ou mais males (ou desejos) e o herbário mostra quais ervas cobrem mais deles.</p>
+  return`<input class="busca" type="search" id="evq" placeholder="O que você precisa? dor, sono, pele…" value="${esc(EV.q)}" aria-label="O que você precisa">
+  <div class="chips">${all.filter(u=>!sel.includes(u)).map(u=>`<button data-evm="${esc(u)}">${esc(u)}</button>`).join('')}</div>
   ${sel.length?`<div class="chips">${sel.map(u=>`<button class="on" data-evm="${esc(u)}">${esc(u)} ✕</button>`).join('')}<button class="lnk" data-evlimpa="1">limpar</button></div>`:''}
-  ${sel.length?`<div class="sec" style="margin-top:12px">${rk.length?rk.map(({e,n})=>`<button class="cc evr" data-evs="${evIdx(e.nome)}"><span class="evbad">${n}/${sel.length}</span><b>${esc(e.nome)}</b>${evAlerta(e)?' <span class="pill curando">cuidado</span>':''}<div class="m">${esc(sel.filter(u=>e.usos.includes(u)).join(' · '))}${evPrep(e.preparo)?' · '+evPrep(e.preparo):''}</div></button>`).join(''):'<p class="empty">Nenhuma erva da planilha marcada pra isso.</p>'}</div>`:''}
-  <input class="busca" type="search" id="evq" placeholder="Buscar: dor, ansiedade, pele…" value="${esc(EV.q)}" aria-label="Buscar mal" style="margin-top:14px">
-  <div class="chips">${all.filter(u=>!sel.includes(u)&&(!q||evNorm(u).includes(q))).map(u=>`<button data-evm="${esc(u)}">${esc(u)}</button>`).join('')}</div>`}
+  ${sel.length?`<div class="sec" style="margin-top:12px">${rk.length?rk.map(({e,n})=>`<button class="cc evr" data-evs="${evIdx(e.nome)}">${sel.length>1?`<span class="evbad">${n}/${sel.length}</span>`:''}<b>${esc(e.nome)}</b>${evAlerta(e)?' <span class="pill curando">cuidado</span>':''}${sel.length>1?`<div class="m">${esc(sel.filter(u=>e.usos.includes(u)).join(' · '))}</div>`:''}</button>`).join(''):'<p class="empty">Nenhuma erva da planilha marcada pra isso.</p>'}</div>`:''}
+`}
 
 function evJogo(){const Q=EV.quiz;
-  if(!Q)return`<div class="evdia" style="text-align:center"><b>Desafio da erveira</b><p>10 perguntas sobre as suas ervas: pra que servem, nome científico, preparo e apelidos. Cada acerto vale 10 XP, e 3 seguidos dão bônus. Acertar 3 vezes sobre a mesma erva enche as estrelas dela.</p><button class="pri" data-evjogar="1">Começar rodada</button></div>${evConqView()}`;
+  if(!Q)return`<div class="evdia" style="text-align:center"><b>Desafio</b><p>10 perguntas sobre as ervas. Cada acerto enche uma estrela da erva.</p><button class="pri" data-evjogar="1">Começar rodada</button></div>${evConqView()}`;
   if(Q.fim){const pf=Q.ok===Q.qs.length;return`<div class="evdia" style="text-align:center"><small>${Q.foco!=null?'Treino terminado':'Rodada terminada'}</small><b class="evbig">${Q.ok}/${Q.qs.length}</b><p>+${Q.xp} XP${pf?' · perfeita!':''}</p>
     ${Q.novas.length?`<div class="evnova">${Q.novas.map(c=>`<div>🏅 <b>${esc(c[1])}</b><small>${esc(c[2])}</small></div>`).join('')}</div>`:''}
     <button class="pri" data-evjogar="1">Outra rodada</button> <button data-eva="herb">Herbário</button></div>${evConqView()}`}
@@ -505,8 +507,8 @@ function evJogo(){const Q=EV.quiz;
   <div class="pg"><i style="width:${Q.i/Q.qs.length*100}%"></i></div>
   <h3>${q.p}</h3><div class="evops">${q.ops.map(o=>`<button data-evr="${esc(o)}" class="${r?(o===q.c?'ok':o===r?'no':'dim'):''}" ${r?'disabled':''}${q.it?' style="font-style:italic"':''}>${esc(o)}</button>`).join('')}</div>
   ${r?`<div class="evfb ${r===q.c?'ok':'no'}"><b>${r===q.c?evRnd(['Isso!','Certíssimo!','Boa, erveira!','Na mosca!']):'Era '+esc(q.c)+'.'}</b>${q.dica?`<p>${esc(q.dica)}</p>`:''}<button class="pri" data-evprox="1">${Q.i+1<Q.qs.length?'Próxima':'Ver resultado'}</button></div>`:''}</div>`}
-function evConqView(){return`<div class="sec"><h3>Conquistas · ${EVP.conq.length}/${CONQ.length}</h3><div class="evcq">${CONQ.map(c=>`<div class="${EVP.conq.includes(c[0])?'on':''}"><b>${EVP.conq.includes(c[0])?'🏅':'○'} ${esc(c[1])}</b><small>${esc(c[2])}</small></div>`).join('')}</div>
-  <p class="note">${EVP.rodadas} rodadas · ${EVP.acertos} acertos no total</p></div>`}
+function evConqView(){return`<details class="sec evdet"><summary>Conquistas · ${EVP.conq.length}/${CONQ.length}</summary><div class="evcq">${CONQ.map(c=>`<div class="${EVP.conq.includes(c[0])?'on':''}"><b>${EVP.conq.includes(c[0])?'🏅':'○'} ${esc(c[1])}</b><small>${esc(c[2])}</small></div>`).join('')}</div>
+  <p class="note">${EVP.rodadas} rodadas · ${EVP.acertos} acertos no total</p></details>`}
 
 function evRec(){const D=EV.d.dosagens||[],R=EV.d.receitas||[];
   const blocos=[];const alertas=[];let cur=null;D.forEach(r=>{const al=r.slice(6).filter(x=>String(x).trim());if(al.length&&!/^alertas$/i.test(String(al[0]).trim()))alertas.push(al);const c=r.slice(0,5).filter(x=>String(x).trim());if(!c.length){cur=null;return}if(!cur){cur={t:c[0],rows:[]};blocos.push(cur);if(c.length>1)cur.cab=['',...c.slice(1)];return}cur.rows.push(c)});
@@ -515,12 +517,15 @@ function evRec(){const D=EV.d.dosagens||[],R=EV.d.receitas||[];
   <div class="sec"><h3>Receitas</h3>${rec.map(x=>`<div class="cc" style="margin-bottom:10px"><b>${esc(x.t.length>60?x.t.split(/ pra | e /)[0]:x.t)}</b>${x.t.length>60?`<div class="m">${esc(x.t)}</div>`:''}<ul class="evul">${x.it.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')||'<p class="empty">Sem receitas na planilha.</p>'}</div>`}
 
 function evView(){const d=EV.d;
-  return header('ervas')+`<style>
+  return header(PUB?'herbário da Julinha':'ervas')+`<style>
 .evtop{display:flex;gap:10px;margin:16px 0 12px}.evlv{flex:1;background:var(--navy);color:#f6eddc;border-radius:18px;padding:12px 14px}.evlv small{color:#c9d2e6;font-size:12px;display:block}.evlv b{font-family:'Josefin Sans',sans-serif;font-size:21px;display:block;margin:2px 0 6px}.evlv .pg{background:#2f4170;margin:0 0 6px}.evlv .pg i{background:#e9a23b}
 .evnum{display:grid;gap:8px}.evnum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px;text-align:center;min-width:92px}.evnum b{font-family:'Josefin Sans',sans-serif;font-size:24px;display:block;line-height:1.1}.evnum b span{font-size:14px;color:var(--mut)}.evnum small{font-size:12px;color:var(--mut)}
+.evtop2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin:16px 0 12px}.evtop2 div:first-child{display:flex;justify-content:space-between;align-items:baseline}.evtop2 b{font-family:'Josefin Sans',sans-serif;font-size:19px}.evtop2 span{color:var(--mut);font-size:14px}.evtop2 .pg{margin:6px 0}.evtop2 .pg i{background:#7a9a6a}.evtop2 small{color:var(--mut);font-size:13px}
+.evdia2{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid #7a9a6a;border-radius:14px;padding:10px 14px;margin-bottom:10px;min-height:60px;font-weight:400}.evdia2 small{display:block;color:var(--mut);font-size:12px}.evdia2 b{font-family:'Josefin Sans',sans-serif;font-size:20px}.evdia2 em{font-style:normal;font-weight:600;color:var(--rosa);font-size:14px}
+.evdet summary{cursor:pointer;font-family:'Josefin Sans',sans-serif;font-weight:600;font-size:17px;min-height:44px;display:flex;align-items:center}.evdet .evcq{margin-top:6px}
 .evtabs button{font-size:14px;padding:0 6px;line-height:1.15}
 .evgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}@media(min-width:600px){.evgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.evc{position:relative;border-radius:18px;padding:44px 12px 10px;min-height:118px;text-align:left;font-weight:400;display:flex;flex-direction:column;justify-content:flex-end;background:var(--card);border:1px solid var(--line);gap:2px}
+.evc{position:relative;border-radius:18px;padding:14px 12px 10px;min-height:92px;text-align:left;font-weight:400;display:flex;flex-direction:column;justify-content:flex-end;background:var(--card);border:1px solid var(--line);gap:2px}
 .evc b{font-family:'Josefin Sans',sans-serif;font-size:18px;line-height:1.1}.evc i{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .evc.m1{background:#ead9b8;color:#2e1c11;border-color:#d8c29a}.evc.m2{background:#7a9a6a;color:#f6eddc;border-color:#7a9a6a}.evc.m3{background:#3d5a36;color:#f6eddc;border-color:#3d5a36}.evc.m1 i{color:#6b4f3a}.evc.m2 i,.evc.m3 i{color:#e3ecd9}
 .evp{position:absolute;top:10px;left:12px;font-family:'Josefin Sans',sans-serif;font-weight:600;font-size:13px;min-width:26px;height:26px;border-radius:13px;background:var(--rosa);color:#fff;display:flex;align-items:center;justify-content:center;padding:0 6px}
@@ -539,7 +544,7 @@ function evView(){const d=EV.d;
 .evtab{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}.evtab>b{font-family:'Josefin Sans',sans-serif;font-size:17px}.evtr{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}.evtr.cab{color:var(--mut);font-size:12px}.evtr:last-child{border-bottom:0}
 .evul{margin:6px 0 0;padding-left:20px;font-size:15px}
 ${'.nseg{display:flex;margin:4px 0 10px}.nseg button{flex:1;border-radius:0;background:var(--trigo);min-height:48px}.nseg button:first-child{border-radius:12px 0 0 12px}.nseg button:last-child{border-radius:0 12px 12px 0}.nseg button.on{background:var(--navy);color:#f6eddc}'}
-</style><main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span>${d?`<a class="lnk" style="color:var(--rosa);font-weight:600;text-decoration:none" href="${esc(d.url)}" target="_blank" rel="noopener">Planilha</a> · <button class="lnk" data-go="pasta-${PASTAS.ervas}">Arquivos</button>`:''}</div>
+</style><main class="wrap">${PUB?'':`<div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span>${d?`<a class="lnk" style="color:var(--rosa);font-weight:600;text-decoration:none" href="${esc(d.url)}" target="_blank" rel="noopener">Planilha</a> · <button class="lnk" data-go="pasta-${PASTAS.ervas}">Arquivos</button>`:''}</div>`}
   ${EV.msg?`<p class="note">${esc(EV.msg)}</p>`:''}
   ${d?evTopo()+evTabs()+(EV.aba==='herb'?evHerb():EV.aba==='curar'?evCurar():EV.aba==='jogo'?evJogo():evRec()):''}</main>`}
 
@@ -565,7 +570,7 @@ function evBind(){
 }
 async function abrirErvas(){evRender();
   try{const d=await api('ervas');EV.d=d;EV.msg='';try{localStorage.setItem('cel_ervas',JSON.stringify(d))}catch(e){}if(route().v==='ervas')evRender()}
-  catch(e){EV.msg=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra abrir as ervas.':(EV.d?'Mostrando a última versão salva. ':'')+'Não consegui abrir a planilha: '+e.message;if(route().v==='ervas')evRender()}}
+  catch(e){EV.msg=/desconhecida/.test(e.message)?PUB?'O herbário está fora do ar agora. Tenta de novo mais tarde.':'Falta atualizar o código no Apps Script pra abrir as ervas.':(EV.d?'Mostrando a última versão salva. ':'')+'Não consegui abrir a planilha: '+e.message;if(route().v==='ervas')evRender()}}
 
 /* ---- Pastas do Drive ---- */
 const PC={},PH={};
@@ -607,9 +612,10 @@ function pedirSenha(m){document.getElementById('gate').classList.add('on');const
 document.getElementById('gf').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('gpin').value.trim();if(!v)return;try{localStorage.setItem('cel_senha',v)}catch(er){window._s=v}document.getElementById('gate').classList.remove('on');carregar()});
 
 addEventListener('hashchange',render);
+if(PUB)document.title='Ervas · herbário da Julinha';
 render();
-if(senha())carregar();else pedirSenha();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rec=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rec)return;rec=true;location.reload()})}
+if(!PUB){if(senha())carregar();else pedirSenha()}
+if(!PUB&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rec=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rec)return;rec=true;location.reload()})}
 }
 </script>
 </body>

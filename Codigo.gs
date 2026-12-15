@@ -34,8 +34,11 @@ function doPost(e) {
   let out;
   try {
     const req = JSON.parse(e.postData.contents || "{}");
+    if (req.tool === "ervas_pub") { const d = ervasDados(); delete d.url; out = { ok: true, payload: d }; }
+    else {
     if (String(req.k || "") !== SENHA) throw new Error("Senha errada.");
     out = { ok: true, payload: rodar(req.tool, req.input || {}) };
+    }
   } catch (err) {
     out = { ok: false, erro: String(err && err.message || err) };
   }
