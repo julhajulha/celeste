@@ -50,6 +50,7 @@ function rodar(tool, i) {
   if (tool === "sorteios") return sorteios(i);
   if (tool === "sortear") return sortear(i);
   if (tool === "loto_atualizar") return lotoAtualizar();
+  if (tool === "pasta") return pasta(i);
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -188,4 +189,93 @@ function buscaConcurso(num) {
     } catch (e) {}
   }
   return null;
+}
+
+// ---- Pastas do Celeste no Drive ----
+const RAIZ = "1THCzPVIuoUe2Bx9GIMMyUdRxOMy7yZfV"; // pasta CELESTE
+function dentroDoCeleste(f) {
+  for (let k = 0; k < 8 && f; k++) {
+    if (f.getId() === RAIZ) return true;
+    const ps = f.getParents(); f = ps.hasNext() ? ps.next() : null;
+  }
+  return false;
+}
+function pasta(i) {
+  const f = DriveApp.getFolderById(i.id);
+  if (!dentroDoCeleste(f)) throw new Error("Pasta fora do Celeste.");
+  const pastas = [], arquivos = [];
+  const it = f.getFolders();
+  while (it.hasNext()) { const p = it.next(); pastas.push({ id: p.getId(), nome: p.getName() }); }
+  const ia = f.getFiles();
+  while (ia.hasNext()) {
+    const a = ia.next();
+    arquivos.push({ id: a.getId(), nome: a.getName(), tipo: a.getMimeType(), url: a.getUrl(), data: a.getLastUpdated().getTime() });
+  }
+  pastas.sort((a, b) => a.nome.localeCompare(b.nome));
+  arquivos.sort((a, b) => b.data - a.data);
+  return { nome: f.getName(), url: f.getUrl(), pastas, arquivos };
+}
+
+// ---- Varredura do Drive: lista seus arquivos na aba INVENTARIO ----
+// Rode "inventarioDrive" pelo editor. Se o Drive for grande, ele continua sozinho em partes.
+function inventarioDrive() {
+  const props = PropertiesService.getScriptProperties();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName("INVENTARIO");
+  let token = props.getProperty("inv_token");
+  if (!token) {
+    if (!sh) sh = ss.insertSheet("INVENTARIO"); else sh.clear();
+    sh.appendRow(["ID", "Nome", "Tipo", "Caminho", "Modificado", "Link"]);
+    sh.setFrozenRows(1);
+  }
+  const it = token ? DriveApp.continueFileIterator(token) : DriveApp.searchFiles("'me' in owners and trashed = false");
+  const inicio = Date.now(), cache = {}, linhas = [];
+  const caminho = f => {
+    const ps = f.getParents(); if (!ps.hasNext()) return "";
+    const p = ps.next(), id = p.getId();
+    if (cache[id] === undefined) { cache[id] = ""; const c = caminho(p); cache[id] = (c ? c + " / " : "") + p.getName(); }
+    return cache[id];
+  };
+  const docNome = /identidade|rg|cpf|cnh|passaporte|certid|comprovante|diploma|document|exame|laudo|receita|nota|recibo|contrato/i;
+  while (it.hasNext() && Date.now() - inicio < 280000) {
+    const f = it.next(), m = f.getMimeType();
+    if (/^(image|video|audio)\//.test(m) && !docNome.test(f.getName())) continue;
+    linhas.push([f.getId(), f.getName(), m.replace("application/vnd.google-apps.", "google-"), caminho(f), f.getLastUpdated(), f.getUrl()]);
+    if (linhas.length >= 500) { sh.getRange(sh.getLastRow() + 1, 1, linhas.length, 6).setValues(linhas); linhas.length = 0; }
+  }
+  if (linhas.length) sh.getRange(sh.getLastRow() + 1, 1, linhas.length, 6).setValues(linhas);
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "inventarioDrive").forEach(t => ScriptApp.deleteTrigger(t));
+  if (it.hasNext()) {
+    props.setProperty("inv_token", it.getContinuationToken());
+    ScriptApp.newTrigger("inventarioDrive").timeBased().after(60 * 1000).create();
+  } else {
+    props.deleteProperty("inv_token");
+    sh.getRange(1, 8).setValue("Terminado em " + new Date().toLocaleString("pt-BR"));
+  }
+}
+
+// ---- Organizar: move os arquivos marcados na aba ORGANIZAR ----
+// Colunas: Mover? | Arquivo | Está em | Vai para | ID do arquivo | ID da pasta destino | Situação | Pasta original (pra desfazer)
+function organizar() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ORGANIZAR");
+  const n = sh.getLastRow(); if (n < 2) return;
+  const v = sh.getRange(2, 1, n - 1, 8).getValues();
+  v.forEach((r, k) => {
+    if (r[0] !== true || String(r[6]).indexOf("movido") === 0) return;
+    try {
+      const f = DriveApp.getFileById(r[4]), ps = f.getParents(), orig = ps.hasNext() ? ps.next().getId() : "";
+      f.moveTo(DriveApp.getFolderById(r[5]));
+      sh.getRange(k + 2, 7, 1, 2).setValues([["movido " + new Date().toLocaleString("pt-BR"), orig]]);
+    } catch (e) { sh.getRange(k + 2, 7).setValue("erro: " + e.message); }
+  });
+}
+function desfazerOrganizar() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ORGANIZAR");
+  const n = sh.getLastRow(); if (n < 2) return;
+  const v = sh.getRange(2, 1, n - 1, 8).getValues();
+  v.forEach((r, k) => {
+    if (String(r[6]).indexOf("movido") !== 0 || !r[7]) return;
+    try { DriveApp.getFileById(r[4]).moveTo(DriveApp.getFolderById(r[7])); sh.getRange(k + 2, 7).setValue("devolvido"); }
+    catch (e) { sh.getRange(k + 2, 7).setValue("erro ao devolver: " + e.message); }
+  });
 }
