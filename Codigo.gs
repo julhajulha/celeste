@@ -254,6 +254,14 @@ function inventarioDrive() {
   }
 }
 
+// ---- Autorização completa do Drive (pra mover arquivos e criar atalhos) ----
+// Rode "autorizarDrive" uma vez pelo editor e aceite. Ele não muda nada no Drive.
+function autorizarDrive() {
+  const raiz = DriveApp.getFolderById(RAIZ);
+  if (false) { raiz.createFolder("teste"); raiz.createShortcut(RAIZ); DriveApp.getFileById(RAIZ).moveTo(raiz); }
+  SpreadsheetApp.getActiveSpreadsheet().toast("Drive autorizado. Agora rode organizar.");
+}
+
 // ---- Organizar: move os arquivos marcados na aba ORGANIZAR ----
 // Colunas: Mover? | Arquivo | Está em | Vai para | ID | ID da pasta destino | Situação | Pasta original | Abrir | Como (mover ou atalho)
 function organizar() {
