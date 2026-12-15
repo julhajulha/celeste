@@ -263,19 +263,21 @@ function organizar() {
   v.forEach((r, k) => {
     if (r[0] !== true || String(r[6]).indexOf("movido") === 0) return;
     try {
-      const f = DriveApp.getFileById(r[4]), ps = f.getParents(), orig = ps.hasNext() ? ps.next().getId() : "";
+      const f = item(r[4]), ps = f.getParents(), orig = ps.hasNext() ? ps.next().getId() : "";
       f.moveTo(DriveApp.getFolderById(r[5]));
       sh.getRange(k + 2, 7, 1, 2).setValues([["movido " + new Date().toLocaleString("pt-BR"), orig]]);
     } catch (e) { sh.getRange(k + 2, 7).setValue("erro: " + e.message); }
   });
 }
+// Arquivo ou pasta, pelo ID
+function item(id) { try { return DriveApp.getFolderById(id); } catch (e) { return DriveApp.getFileById(id); } }
 function desfazerOrganizar() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("ORGANIZAR");
   const n = sh.getLastRow(); if (n < 2) return;
   const v = sh.getRange(2, 1, n - 1, 8).getValues();
   v.forEach((r, k) => {
     if (String(r[6]).indexOf("movido") !== 0 || !r[7]) return;
-    try { DriveApp.getFileById(r[4]).moveTo(DriveApp.getFolderById(r[7])); sh.getRange(k + 2, 7).setValue("devolvido"); }
+    try { item(r[4]).moveTo(DriveApp.getFolderById(r[7])); sh.getRange(k + 2, 7).setValue("devolvido"); }
     catch (e) { sh.getRange(k + 2, 7).setValue("erro ao devolver: " + e.message); }
   });
 }
