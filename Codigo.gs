@@ -120,7 +120,7 @@ function sortear(i) {
   const max60 = cfg ? (+cfg.getRange("B6").getValue() || 60) : 60;
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const r100 = escreveSorteio(ss.getSheetByName("SORTEIOS"), qtd, min, max100);
+    const r100 = escreveSorteio(ss.getSheetByName("SORTEIOS"), qtd, 0, max100); // aba de 0 a 100
     const r60 = escreveSorteio(ss.getSheetByName("SORTEIOS 60"), qtd, min, max60);
     return { s100: r100, s60: r60 };
   } finally { lock.releaseLock(); }
