@@ -47,42 +47,33 @@
     medir(); addEventListener('resize', medir);
     const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const corpo = (d, camada, coral) => {
-      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      if (coral) {
-        // contorno preto por baixo
-        ctx.strokeStyle = PRETO;
-        for (let s = 0; s < 95; s += 2) {
-          const a = pt(d + s), b = pt(d + s + 2);
+    // desenha o corpo entre s0 e s1 (posições no corpo); coral = cores da coral, senão as do logo
+    const corpo = (d, camada, coral, s0 = 0, s1 = SEND) => {
+      if (s1 <= s0) return;
+      ctx.lineJoin = 'round';
+      const linha = (cor, wf) => {
+        ctx.strokeStyle = cor; ctx.lineCap = 'round';
+        // cauda afinando
+        for (let s = Math.max(0, Math.floor(s0 / 2) * 2); s < Math.min(95, s1); s += 2) {
+          const a = pt(d + s), b = pt(d + Math.min(s + 2, s1));
           if (a[2] !== camada) continue;
-          ctx.lineWidth = larg(s + 1) + 3;
+          ctx.lineWidth = wf(larg(s + 1));
           ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
         }
-        ctx.lineWidth = 28; let ab = false; ctx.beginPath();
-        for (let s = 94; s <= SEND; s += 2) {
-          const p = pt(d + Math.min(s, SEND));
+        if (s1 <= 94) return;
+        ctx.lineCap = s1 < SEND || s0 > 94 ? 'butt' : 'round';
+        ctx.lineWidth = wf(25); let ab = false; ctx.beginPath();
+        for (let s = Math.max(94, s0); s <= s1 + 0.01; s += 2) {
+          const p = pt(d + Math.min(s, s1));
           if (p[2] === camada) { ab ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); ab = true; } else ab = false;
         }
         ctx.stroke();
-      }
-      ctx.strokeStyle = coral ? LARANJA : CREME;
-      for (let s = 0; s < 95; s += 2) {
-        const a = pt(d + s), b = pt(d + s + 2);
-        if (a[2] !== camada) continue;
-        ctx.lineWidth = larg(s + 1);
-        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      }
-      ctx.lineWidth = 25;
-      let aberto = false;
-      ctx.beginPath();
-      for (let s = 94; s <= SEND; s += 2) {
-        const p = pt(d + Math.min(s, SEND));
-        if (p[2] === camada) { aberto ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); aberto = true; }
-        else aberto = false;
-      }
-      ctx.stroke();
+      };
+      if (coral) { linha(PRETO, w => w + 3); linha(LARANJA, w => w); }
+      else linha(CREME, w => w);
       ctx.lineCap = 'butt';
       const faixa = (a, b, cor, w) => {
+        a = Math.max(a, s0); b = Math.min(b, s1); if (b <= a) return;
         ctx.strokeStyle = cor; ctx.beginPath(); let ab = false, n = 0;
         for (let s = a; s <= b + 0.01; s += 1.5) {
           const p = pt(d + Math.min(s, b));
@@ -126,13 +117,17 @@
       let k = reduz ? 1 : Math.min(1, Math.max(0, (t - PARADO) / ANDA));
       k = 0.5 * k + 0.5 * (1 - Math.pow(1 - k, 2.4)); // entra num ritmo calmo e desacelera até encaixar
       const d = -D0 * (1 - k);
-      // quando chega na pose do logo, a coral vira a cobra do logo
+      // quando chega na pose do logo, a cor do logo desce da cabeça até a ponta do rabo
       const vira = reduz ? 1 : Math.min(1, Math.max(0, (t - PARADO - ANDA) / VIRA));
-      corpo(d, 0, true); cabeca(d, 0, true);
+      const corte = SEND * (1 - vira * vira * (3 - 2 * vira));
+      const camadaCobra = c => {
+        corpo(d, c, true, 0, corte); corpo(d, c, false, corte, SEND);
+        cabeca(d, c, vira === 0);
+      };
+      camadaCobra(0);
       ctx.fillStyle = MARROM; ctx.fill(VASO.m, 'evenodd');
       ctx.fillStyle = CREME; ctx.fill(VASO.c, 'evenodd');
-      if (vira < 1) { corpo(d, 1, true); cabeca(d, 1, true); }
-      if (vira > 0) { ctx.globalAlpha = vira; corpo(d, 1, false); cabeca(d, 1, false); ctx.globalAlpha = 1; }
+      camadaCobra(1);
       if (t > (reduz ? 1500 : PARADO + ANDA + VIRA + FICA)) { fechar(false); return; }
       requestAnimationFrame(quadro);
     };
