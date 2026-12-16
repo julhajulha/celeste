@@ -94,13 +94,11 @@
         }
         if (n && w > 0.5) { ctx.lineWidth = w; ctx.stroke(); }
       };
-      for (const [a, b] of W) {
+      if (!coral) { for (const [a, b] of W) faixa(a, b, MARROM, larg((a + b) / 2) - 11); }
+      // faixas da coral, nas mesmas proporções do desenho da Julia
+      else for (const [a, b, k] of C.coral) {
         const wm = larg((a + b) / 2);
-        if (!coral) { faixa(a, b, MARROM, wm - 11); continue; }
-        // anel da coral: preto, branco, preto
-        const L = b - a, e = Math.max(3, L * 0.3);
-        faixa(a, b, PRETO, wm);
-        faixa(a + e, b - e, BRANCO, wm - 2);
+        if (k === 2) faixa(a, b, BRANCO, wm - 3); else faixa(a, b, PRETO, wm + 3);
       }
     };
     const cabeca = (d, camada, coral) => {
