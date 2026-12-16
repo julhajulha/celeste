@@ -1,6 +1,6 @@
 // Celeste · backend no Google (planilha CELESTE)
-// Antes de implantar, troque a senha abaixo pela que você quiser usar no app.
-const SENHA = "ESCOLHA_UMA_SENHA";
+// A senha fica guardada no projeto, não no código: Configurações do projeto (engrenagem) → Propriedades do script → SENHA.
+const SENHA = PropertiesService.getScriptProperties().getProperty("SENHA") || "";
 
 const ABA = "REGISTROS";
 const SORTEADOR_ID = "1DqxTQzoF6-YOa27nDKd2kVdISjKopLyntFxnbbjBb70";
@@ -37,7 +37,9 @@ function doPost(e) {
     if (req.tool === "ervas_pub") { const d = ervasDados(); delete d.url; out = { ok: true, payload: d }; }
     else if (req.tool === "exame_upload") { out = { ok: true, payload: exameUpload(req) }; }
     else {
-    if (String(req.k || "") !== SENHA) throw new Error("Senha errada.");
+    const cache = CacheService.getScriptCache(), erros = Number(cache.get("erros") || 0);
+    if (erros >= 5) throw new Error("Muitas tentativas. Espera 15 minutos.");
+    if (!SENHA || String(req.k || "") !== SENHA) { cache.put("erros", String(erros + 1), 900); throw new Error("Senha errada."); }
     out = { ok: true, payload: rodar(req.tool, req.input || {}) };
     }
   } catch (err) {
