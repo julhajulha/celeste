@@ -11,7 +11,9 @@
   cv.style.cssText = 'width:100%;height:100%;display:block';
   ov.appendChild(cv);
   document.documentElement.appendChild(ov);
-  const ctx = cv.getContext('2d');
+  const tela = cv.getContext('2d');
+  let ctx = tela;
+  const cv2 = document.createElement('canvas'), camada2 = cv2.getContext('2d');
   let fim = false;
   const fechar = toque => {
     if (fim) return; fim = true;
@@ -25,7 +27,17 @@
   Promise.all([fetch('vetor.json').then(r => r.json()), fetch('cobra.json').then(r => r.json())]).then(([V, C]) => {
     if (fim) return;
     const P = o => ({ m: new Path2D(o.marrom), c: new Path2D(o.creme) });
-    const VASO = P(V.vaso), CAB = P(V.cabeca);
+    const CAB = P(V.cabeca);
+    const VC = new Path2D(V.vaso.corpo), LENTE = new Path2D(V.vaso.lente), AM = new Path2D(V.vaso.alca_m), AC = new Path2D(V.vaso.alca_c);
+    const [bx, by, brx, bry] = V.vaso.boca;
+    const BOCA = new Path2D(); BOCA.ellipse(bx, by, brx, bry, 0, 0, Math.PI * 2);
+    const vaso = g => {
+      g.lineJoin = 'round'; g.lineWidth = 3.6; g.strokeStyle = CREME;
+      g.fillStyle = MARROM; g.fill(AM, 'evenodd'); g.fillStyle = CREME; g.fill(AC, 'evenodd');
+      g.fillStyle = MARROM; g.fill(VC); g.stroke(VC);
+      g.fillStyle = MARROM; g.fill(BOCA); g.stroke(BOCA);
+      g.fillStyle = CREME; g.fill(LENTE);
+    };
     const N = C.x.length, LP = N - 1, XL = C.x[LP], YL = C.y[LP], SEND = C.send, W = C.w;
     // antes do rabo, a trilha continua reta pra fora da tela (por onde a cobra chega)
     let dx = C.x[0] - C.x[6], dy = C.y[0] - C.y[6]; const dn = Math.hypot(dx, dy); dx /= dn; dy /= dn;
@@ -40,7 +52,7 @@
     const medir = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 3);
       vw = innerWidth; vh = innerHeight;
-      cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+      cv.width = cv2.width = Math.round(vw * dpr); cv.height = cv2.height = Math.round(vh * dpr);
       const tam = Math.min(vw * 0.86, vh * 0.62);
       esc = tam / 512; ox = (vw - tam) / 2; oy = (vh - tam) / 2;
     };
@@ -104,7 +116,7 @@
       ctx.restore();
     };
 
-    const t0 = performance.now(), PARADO = 600, ANDA = 4800, VIRA = 700, FICA = 800;
+    const t0 = performance.now(), PARADO = 600, ANDA = 4800, VIRA = 600, FICA = 800;
     const quadro = agora => {
       if (fim) return;
       const t = agora - t0;
@@ -117,16 +129,22 @@
       let k = reduz ? 1 : Math.min(1, Math.max(0, (t - PARADO) / ANDA));
       k = 0.5 * k + 0.5 * (1 - Math.pow(1 - k, 2.4)); // entra num ritmo calmo e desacelera até encaixar
       const d = -D0 * (1 - k);
-      // quando chega na pose do logo, a cor do logo desce da cabeça até a ponta do rabo
+      // quando chega na pose do logo, a coral vira a cobra do logo de uma vez, num fade
       const vira = reduz ? 1 : Math.min(1, Math.max(0, (t - PARADO - ANDA) / VIRA));
-      const corte = SEND * (1 - vira * vira * (3 - 2 * vira));
       const camadaCobra = c => {
-        corpo(d, c, true, 0, corte); corpo(d, c, false, corte, SEND);
-        cabeca(d, c, vira === 0);
+        if (vira < 1) { corpo(d, c, true); cabeca(d, c, true); }
+        if (vira > 0) {
+          // a cobra do logo é desenhada numa folha separada e entra por cima com transparência
+          ctx = camada2;
+          ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv2.width, cv2.height);
+          ctx.setTransform(esc * dpr, 0, 0, esc * dpr, ox * dpr, oy * dpr);
+          corpo(d, c, false); cabeca(d, c, false);
+          ctx = tela;
+          ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = vira; ctx.drawImage(cv2, 0, 0); ctx.restore();
+        }
       };
       camadaCobra(0);
-      ctx.fillStyle = MARROM; ctx.fill(VASO.m, 'evenodd');
-      ctx.fillStyle = CREME; ctx.fill(VASO.c, 'evenodd');
+      vaso(ctx);
       camadaCobra(1);
       if (t > (reduz ? 1500 : PARADO + ANDA + VIRA + FICA)) { fechar(false); return; }
       requestAnimationFrame(quadro);
