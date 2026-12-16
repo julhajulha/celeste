@@ -63,6 +63,7 @@ function rodar(tool, i) {
   if (tool === "vacinas") return vacinasDados();
   if (tool === "saude") return saudeDados();
   if (tool === "agenda_sync") return agendaSync();
+  if (tool === "exame_novo") return exameNovo(i);
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -375,9 +376,10 @@ function vacinasDados() {
 // ---- Saúde: exames (PDFs na pasta SAÚDE / EXAMES) ----
 const EXAMES_PASTA = "1YrGFIEFiLOaqjXZZhfleFKKjGM9pq6er";
 // Chave temporária só pra subir PDFs de exames pra pasta EXAMES (não lê nada). Deixe vazia quando não estiver usando.
-const CHAVE_EXAMES = "";
+// Chave pro Claude subir PDFs baixados dos sites dos laboratórios (só sobe, não lê nada). Fica em Propriedades do script → CHAVE_EXAMES.
+const CHAVE_EXAMES = PropertiesService.getScriptProperties().getProperty("CHAVE_EXAMES") || "";
 function exameUpload(req) {
-  if (!CHAVE_EXAMES || String(req.chave || "") !== CHAVE_EXAMES || new Date() > new Date("2026-12-31T23:59:59-03:00")) throw new Error("Chave de exames inválida.");
+  if (!CHAVE_EXAMES || String(req.chave || "") !== CHAVE_EXAMES) throw new Error("Chave de exames inválida.");
   const nome = String(req.nome || "").replace(/[\\/:*?"<>|]/g, "").slice(0, 150);
   if (!nome || !req.b64) throw new Error("Faltou o arquivo.");
   const pasta = DriveApp.getFolderById(EXAMES_PASTA);
@@ -429,4 +431,17 @@ function agendaSync() {
     });
   });
   return { ok: true, criados: feitos };
+}
+
+// Exame novo pelo app (botão + Exame em Saúde › Exames): salva o PDF na pasta EXAMES e registra na aba EXAMES.
+function exameNovo(i) {
+  const nome = String(i.nome || "").replace(/[\\/:*?"<>|]/g, "").slice(0, 150);
+  if (!nome || !i.b64) throw new Error("Faltou o arquivo.");
+  const f = DriveApp.getFolderById(EXAMES_PASTA).createFile(Utilities.newBlob(Utilities.base64Decode(i.b64), "application/pdf", nome));
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("EXAMES");
+  const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const o = { data: i.data || "", tipo: i.tipo || "", resumo: i.resumo || "", unidade: i.unidade || "", medico: i.medico || "", pedido: "", arquivo: f.getUrl(), exames: i.resumo || "" };
+  const lin = sh.getLastRow() + 1;
+  sh.getRange(lin, 1, 1, cab.length).setNumberFormat("@").setValues([cab.map(c => o[c] !== undefined ? o[c] : "")]);
+  return { url: f.getUrl() };
 }

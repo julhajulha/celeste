@@ -763,7 +763,15 @@ function sxChart(an){const V=((SA.x&&SA.x.valores)||[]).filter(v=>v.exame===an&&
   <p class="note">Última: <b>${fmt(V[V.length-1].v)} ${esc(V[V.length-1].u||'')}</b> em ${brY(V[V.length-1].d)} · ${V.length} medições${rm?` · ${V.filter(x=>x.v<lo||(hi!=null&&x.v>hi)).length} fora da referência (pontos laranja)`:''}</p>`}
 function sxExames(){const E=sxEx().filter(e=>!SA.fil||tipoL(e.tipo)===SA.fil);const Vs=(SA.x&&SA.x.valores)||[];const cnt={};Vs.forEach(v=>cnt[v.exame]=(cnt[v.exame]||0)+1);const PREF=['PCR','Dímero D','Hemoglobina','Leucócitos','Plaquetas','VHS','Creatinina','TGO','TGP','Gama GT','Glicose','Potássio','Sódio'],pi=k=>{const i=PREF.indexOf(k);return i<0?99:i};const ans=Object.keys(cnt).filter(k=>cnt[k]>1).sort((a,b)=>pi(a)-pi(b)||cnt[b]-cnt[a]);if(!SA.an&&ans.length)SA.an=ans[0];
   return`${ans.length?`<div class="sx-pan" style="margin-top:0"><h3>Valores no tempo</h3><div class="sx-sel">${ans.slice(0,SA.anTodos?99:8).map(a=>`<button data-an="${esc(a)}" class="${SA.an===a?'on':''}">${esc(a)}</button>`).join('')}${ans.length>8&&!SA.anTodos?'<button data-antodos="1">mais…</button>':''}</div>${sxChart(SA.an)}</div>`:''}
-  <div class="sx-sel" style="margin-top:16px">${['','Laboratório','Imagem','Patologia','Outros'].map(f=>`<button data-fil="${f}" class="${SA.fil===f?'on':''}">${f||'Todos'}</button>`).join('')}</div>
+  <div class="bar" style="margin-top:16px"><h2 style="font-size:22px">Exames</h2><button class="pri" data-novoex="1">${SA.novoEx?'Fechar':'+ Exame'}</button></div>
+  ${SA.novoEx?`<form class="sx-pan" id="fex" style="margin-top:8px"><label>PDF do exame<input type="file" name="pdf" accept="application/pdf" required></label>
+  <label>Data do exame<input type="date" name="data" value="${today()}" required></label>
+  <label>Tipo<select name="tipo">${['Laboratório','Imagem','Patologia','Outros'].map(t=>`<option>${t}</option>`).join('')}</select></label>
+  <label>O que é<input name="resumo" placeholder="ex.: hemograma, PCR, raio-x do tórax" required></label>
+  <label>Pedido por<input name="medico" list="dlmed"><datalist id="dlmed">${((SA.x&&SA.x.medicos)||[]).map(m=>`<option value="${esc(m.nome)}">`).join('')}</datalist></label>
+  <label>Laboratório ou hospital<input name="unidade"></label>
+  <button class="pri" type="submit" style="width:100%">Salvar exame</button><p class="note" id="fexmsg"></p></form>`:''}
+  <div class="sx-sel" style="margin-top:12px">${['','Laboratório','Imagem','Patologia','Outros'].map(f=>`<button data-fil="${f}" class="${SA.fil===f?'on':''}">${f||'Todos'}</button>`).join('')}</div>
   ${E.map(exRow).join('')||'<p class="empty">Nenhum exame ainda.</p>'}${SA.x&&SA.x.pasta?`<p class="note"><a href="${esc(SA.x.pasta)}" target="_blank" rel="noopener" style="color:var(--rosa)">Abrir a pasta EXAMES no Drive</a></p>`:''}`}
 function saudeView(){const T=[['corpo','Corpo'],['medicos','Médicos'],['exames','Exames'],['rotina','Rotina'],['vacinas','Vacinas']];
   return header('saúde')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><button class="lnk" data-go="pasta-${PASTAS.saude}">Arquivos</button></div>
@@ -771,6 +779,15 @@ function saudeView(){const T=[['corpo','Corpo'],['medicos','Médicos'],['exames'
   ${SA.aba==='corpo'?sxCorpo():SA.aba==='medicos'?sxMedicos():SA.aba==='exames'?sxExames():SA.aba==='rotina'?sxRotina():vacView()}</main>`}
 function saudeBind(){const re=()=>{const y=scrollY;app.innerHTML=saudeView();saudeBind();scrollTo(0,y)};
   app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{SA.aba=b.dataset.sx;re()});
+  app.querySelectorAll('[data-novoex]').forEach(b=>b.onclick=()=>{SA.novoEx=!SA.novoEx;re()});
+  const fex=document.getElementById('fex');if(fex)fex.onsubmit=async ev=>{ev.preventDefault();const f=new FormData(fex),arq=f.get('pdf'),msg=document.getElementById('fexmsg'),bt=fex.querySelector('button');
+    if(!arq||!arq.size){msg.textContent='Escolhe o PDF.';return}if(arq.size>30e6){msg.textContent='PDF grande demais (máx. 30 MB).';return}
+    bt.disabled=true;msg.textContent='Enviando…';
+    try{const b64=await new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=er;r.readAsDataURL(arq)});
+      const o={data:f.get('data'),tipo:f.get('tipo'),resumo:f.get('resumo').trim(),medico:f.get('medico').trim(),unidade:f.get('unidade').trim()};
+      const d=await api('exame_novo',{...o,b64,nome:o.data+' '+o.resumo+'.pdf'});
+      SA.x=SA.x||{};SA.x.exames=[...(SA.x.exames||[]),{...o,arquivo:d.url,exames:o.resumo}];SA.novoEx=false;try{localStorage.setItem('cel_saude',JSON.stringify(SA.x))}catch(e){}re()}
+    catch(e){bt.disabled=false;msg.textContent=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script.':'Não deu: '+e.message}};
   app.querySelectorAll('[data-chkok]').forEach(b=>b.onclick=()=>{const x=S.chk.find(f=>f.id===b.dataset.chkok);if(!x)return;x.diario=x.diario||[];const i=x.diario.findIndex(e=>e.d===today());if(i>=0)x.diario.splice(i,1);else x.diario.push({d:today(),n:'fui'});x.diario.sort((a,c)=>a.d.localeCompare(c.d));salvar(x,'chk');re()});
   app.querySelectorAll('[data-rg]').forEach(b=>{const f=()=>{SA.reg=SA.reg===b.dataset.rg?null:b.dataset.rg;re()};b.onclick=f;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
   app.querySelectorAll('[data-mais]').forEach(b=>b.onclick=()=>{SA.mais=b.dataset.mais;re()});
