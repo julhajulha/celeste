@@ -612,7 +612,7 @@ function evRec(){const D=EV.d.dosagens||[],R=EV.d.receitas||[];
   <div class="sec"><h3>Receitas</h3>${rec.map(x=>`<div class="cc" style="margin-bottom:10px"><b>${esc(x.t.length>60?x.t.split(/ pra | e /)[0]:x.t)}</b>${x.t.length>60?`<div class="m">${esc(x.t)}</div>`:''}<ul class="evul">${x.it.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')||'<p class="empty">Sem receitas na planilha.</p>'}</div>`}
 
 function evView(){const d=EV.d;
-  return header(PUB?'herbário da Julinha':'ervas')+`<style>
+  return header(PUB?'herbário da Julia':'ervas')+`<style>
 .evtop{display:flex;gap:10px;margin:16px 0 12px}.evlv{flex:1;background:var(--navy);color:#f6eddc;border-radius:18px;padding:12px 14px}.evlv small{color:#c9d2e6;font-size:12px;display:block}.evlv b{font-family:'Josefin Sans',sans-serif;font-size:21px;display:block;margin:2px 0 6px}.evlv .pg{background:#2f4170;margin:0 0 6px}.evlv .pg i{background:#e9a23b}
 .evnum{display:grid;gap:8px}.evnum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px;text-align:center;min-width:92px}.evnum b{font-family:'Josefin Sans',sans-serif;font-size:24px;display:block;line-height:1.1}.evnum b span{font-size:14px;color:var(--mut)}.evnum small{font-size:12px;color:var(--mut)}
 .evtop2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin:16px 0 12px}.evtop2 div:first-child{display:flex;justify-content:space-between;align-items:baseline}.evtop2 b{font-family:'Josefin Sans',sans-serif;font-size:19px}.evtop2 span{color:var(--mut);font-size:14px}.evtop2 .pg{margin:6px 0}.evtop2 .pg i{background:#7a9a6a}.evtop2 small{color:var(--mut);font-size:13px}
@@ -812,7 +812,7 @@ function pedirSenha(m){document.getElementById('gate').classList.add('on');const
 document.getElementById('gf').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('gpin').value.trim();if(!v)return;try{localStorage.setItem('cel_senha',v)}catch(er){window._s=v}document.getElementById('gate').classList.remove('on');carregar()});
 
 addEventListener('hashchange',render);
-if(PUB)document.title='Ervas · herbário da Julinha';
+if(PUB)document.title='Ervas · herbário da Julia';
 render();
 if(!PUB){if(senha())carregar();else pedirSenha()}
 if(!PUB&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rec=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rec)return;rec=true;location.reload()})}
