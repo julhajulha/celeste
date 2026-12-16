@@ -60,6 +60,7 @@ function rodar(tool, i) {
   if (tool === "ervas") return ervasDados();
   if (tool === "vacinas") return vacinasDados();
   if (tool === "saude") return saudeDados();
+  if (tool === "agenda_sync") return agendaSync();
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -104,6 +105,7 @@ function regSalvar(i) {
     const k = ids.indexOf(String(o.id));
     if (k >= 0) sh.getRange(k + 2, 1, 1, row.length).setValues([row]);
     else sh.appendRow(row);
+    if (o.cat === "checkup") { try { agendaSync(); } catch (e) {} }
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
@@ -364,6 +366,7 @@ function vacinasDados() {
   const v = sh.getDataRange().getDisplayValues();
   const vis = SpreadsheetApp.openById(VACINAS_ID).getSheetByName("VISAO");
   const vv = vis ? vis.getDataRange().getDisplayValues().slice(1) : [];
+  try { agendaSync(); } catch (e) {}
   return { linhas: v.slice(1).filter(r => String(r[0] || "").trim()), visao: vv };
 }
 
@@ -386,4 +389,42 @@ function saudeDados() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const ler = n => { const sh = ss.getSheetByName(n); if (!sh || sh.getLastRow() < 2) return []; const v = sh.getDataRange().getDisplayValues(); const c = v[0]; return v.slice(1).filter(r => r.some(x => String(x).trim())).map(r => { const o = {}; c.forEach((k, i) => o[k] = r[i]); return o; }); };
   return { exames: ler("EXAMES"), valores: ler("VALORES"), medicos: ler("MEDICOS"), pasta: "https://drive.google.com/drive/folders/" + EXAMES_PASTA };
+}
+
+// ---- Agenda: põe as próximas consultas (Rotina) e as próximas doses de vacina no Google Agenda desta conta ----
+// Rode agendaSync uma vez pelo editor pra autorizar. Depois roda sozinho quando você salva um check-up ou abre Saúde.
+function agendaSync() {
+  const cal = CalendarApp.getDefaultCalendar(), pr = PropertiesService.getScriptProperties();
+  const hoje = Utilities.formatDate(new Date(), "America/Sao_Paulo", "yyyy-MM-dd"), feitos = [];
+  const marca = (k, stamp, cria) => {
+    const old = pr.getProperty(k);
+    if (old && old.split("|")[1] === stamp) return;
+    if (old) { try { cal.getEventById(old.split("|")[0]).deleteEvent(); } catch (e) {} }
+    const ev = cria(); pr.setProperty(k, ev.getId() + "|" + stamp); feitos.push(ev.getTitle());
+  };
+  const sh = aba(), n = sh.getLastRow();
+  if (n > 1) sh.getRange(2, 1, n - 1, 6).getValues().forEach(r => {
+    let o; try { o = JSON.parse(r[5]); } catch (e) { return; }
+    if (o.cat !== "checkup" || !o.agenda || String(o.agenda).slice(0, 10) < hoje) return;
+    const a = String(o.agenda), temHora = a.length > 10;
+    const ini = new Date(a.slice(0, 10) + "T" + (temHora ? a.slice(11, 16) : "09:00") + ":00-03:00");
+    const titulo = o.nome + (o.medico ? " · " + o.medico : "");
+    marca("chk_" + r[0], [a, titulo, o.local || ""].join("~"), () => {
+      const op = { location: o.local || "", description: "Celeste › Saúde › Rotina" + (o.obs ? "\n" + o.obs : "") };
+      const ev = temHora ? cal.createEvent(titulo, ini, new Date(ini.getTime() + 3600000), op) : cal.createAllDayEvent(titulo, ini, op);
+      ev.removeAllReminders(); ev.addPopupReminder(1440); if (temHora) ev.addPopupReminder(120);
+      return ev;
+    });
+  });
+  const br = s => { const m = String(s || "").match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
+  SpreadsheetApp.openById(VACINAS_ID).getSheets()[0].getDataRange().getDisplayValues().slice(1).forEach(r => {
+    const nome = String(r[0] || "").trim(), prox = br(r[5]);
+    if (!nome || !prox || prox < hoje) return;
+    const dose = parseInt(r[1], 10), titulo = "Vacina " + nome + (dose ? " · " + (dose + 1) + "ª dose" : "");
+    marca("vac_" + nome + "_" + prox, titulo, () => {
+      const ev = cal.createAllDayEvent(titulo, new Date(prox + "T12:00:00-03:00"), { location: r[4] || "", description: "Levar a carteirinha de vacina." });
+      ev.removeAllReminders(); ev.addPopupReminder(7 * 1440); return ev;
+    });
+  });
+  return { ok: true, criados: feitos };
 }
