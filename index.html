@@ -918,21 +918,23 @@ async function abrirJulia(){app.innerHTML=juView();juBind();
   catch(e){JU.msg='Não consegui abrir: '+e.message;juRender()}}
 
 /* ---- Calendário: agendas do Google + lembretes do Celeste + trânsitos astrológicos ---- */
-const CA={y:null,m:null,sel:null,g:{},gmsg:{},fil:{ag:1,lem:1,tr:1},ed:null,del:false};
+const CA={y:null,m:null,sel:null,g:{},gmsg:{},fil:{ag:1,lem:1,cic:1,tr:1},ed:null,del:false};
 const caYM=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
 const caFim=(y,m)=>ymd(y,m,new Date(y,m+1,0).getDate());
-function caTransitos(y,m){const pre=caYM(y,m);return astAspectos(y,m).filter(x=>x.tk!=='mar').flatMap(x=>x.exatos.filter(d=>d.startsWith(pre)).map(d=>({tipo:'tr',d,h:'',t:TR[x.tk][0]+' '+x.a[2]+VS+' '+x.n[1],sub:TR[x.tk][2]+' '+x.a[4][TR[x.tk][4]]+' '+x.n[5]+'.'})))}
+function caTransitos(y,m){const pre=caYM(y,m);const L=astAspectos(y,m).filter(x=>x.tk!=='mar');return[...L.filter(x=>x.ini.startsWith(pre)).map(x=>({tipo:'tr',ini:1,d:x.ini,h:'',t:'começa',sub:''})),...L.flatMap(x=>x.exatos.filter(d=>d.startsWith(pre)).map(d=>({tipo:'tr',d,h:'',t:TR[x.tk][0]+' '+x.a[2]+VS+' '+x.n[1],sub:TR[x.tk][2]+' '+x.a[4][TR[x.tk][4]]+' '+x.n[5]+'.'})))]}
 function caEventos(y,m){const E=[],ini=ymd(y,m,1),fim=caFim(y,m);
   if(CA.fil.ag)(CA.g[caYM(y,m)]||[]).forEach(e=>{let d=e.d<ini?ini:e.d;const ate=(e.df||e.d)>fim?fim:(e.df||e.d);let n=0;while(d<=ate&&n<40){E.push({tipo:'ag',d,h:d===e.d?e.h:'',t:e.t,sub:[/@/.test(e.cal)?e.cal.split('@')[0]:e.cal,e.local].filter(Boolean).join(' · '),cor:e.cor});const x=pd(d);x.setDate(x.getDate()+1);d=ymd(x.getFullYear(),x.getMonth(),x.getDate());n++}});
   if(CA.fil.lem)(S.lem||[]).filter(l=>l.data&&l.data>=ini&&l.data<=fim).forEach(l=>E.push({tipo:'lem',d:l.data,h:l.hora||'',t:l.titulo||'Lembrete',sub:l.nota||'',x:l}));
+  if(CA.fil.cic){(S.rot||[]).filter(r=>r.ciclo&&r.data>=ini&&r.data<=fim).forEach(r=>E.push({tipo:'cic',d:r.data,h:'',t:'Menstruação',sub:'fluxo '+({leve:'leve',media:'médio',intensa:'intenso'}[r.ciclo]||''),cor:'#c2405a'}));
+    const p=rotCicloPrev();if(p)for(let i=0;i<5;i++){const d=rotMais(p.d,i);if(d>=ini&&d<=fim&&d>today()&&!rotDe(d))E.push({tipo:'cic',d,h:'',t:'Menstruação prevista',sub:'ciclo médio de '+p.m+' dias',cor:'#e7a3b0'})}}
   if(CA.fil.tr)E.push(...caTransitos(y,m));
   return E.sort((a,b)=>(a.d+(a.h||'00:00')).localeCompare(b.d+(b.h||'00:00')))}
 const CA_COR={lem:'var(--rosa)',tr:'#c9a46a'};
-function caRow(e){const cor=e.tipo==='ag'?(e.cor||'var(--navy)'):CA_COR[e.tipo];const attr=e.tipo==='tr'?`data-catr="${e.d}"`:e.tipo==='lem'?`data-calem="${esc(e.x.id)}"`:'';
-  return`<button type="button" class="row" ${attr} style="align-items:flex-start;${e.tipo==='ag'?'cursor:default':''}"><span class="d">${br(e.d)}<small style="display:block">${e.h||(e.tipo==='tr'?'✦':'dia todo')}</small></span><span style="width:4px;align-self:stretch;border-radius:4px;background:${esc(cor)};flex:none"></span><span class="t">${esc(e.t)}<small style="white-space:normal">${esc(e.sub)}</small></span>${e.tipo==='lem'?'<span class="pill">editar</span>':''}</button>`}
-function caGrid(E){const{y,m}=CA,ini=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),hj=today();const por={};E.forEach(e=>{(por[e.d]=por[e.d]||new Set()).add(e.tipo==='ag'?(e.cor||'var(--navy)'):CA_COR[e.tipo])});
+function caRow(e){const cor=e.tipo==='ag'||e.tipo==='cic'?(e.cor||'var(--navy)'):CA_COR[e.tipo];const attr=e.tipo==='tr'?`data-catr="${e.d}"`:e.tipo==='lem'?`data-calem="${esc(e.x.id)}"`:'';
+  return`<button type="button" class="row" ${attr} style="align-items:flex-start;${e.tipo==='ag'?'cursor:default':''}"><span class="d">${br(e.d)}<small style="display:block">${e.h||(e.tipo==='tr'?'✦':e.tipo==='cic'?'':'dia todo')}</small></span><span style="width:4px;align-self:stretch;border-radius:4px;background:${esc(cor)};flex:none"></span><span class="t">${esc(e.t)}<small style="white-space:normal">${esc(e.sub)}</small></span>${e.tipo==='lem'?'<span class="pill">editar</span>':''}</button>`}
+function caGrid(E){const{y,m}=CA,ini=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),hj=today();const por={};E.forEach(e=>{(por[e.d]=por[e.d]||new Set()).add(e.ini?'ring':e.tipo==='ag'?(e.cor||'var(--navy)'):e.cor||CA_COR[e.tipo])});
   let g=['D','S','T','Q','Q','S','S'].map(w=>`<span class="wd">${w}</span>`).join('');for(let i=0;i<ini;i++)g+='<span></span>';
-  for(let d=1;d<=nd;d++){const k=ymd(y,m,d),c=por[k]?[...por[k]].slice(0,4):[];g+=`<button type="button" data-cad="${k}" class="${k===hj?'hoje':''} ${k===CA.sel?'sel':''}" style="padding-bottom:8px">${d}<span style="position:absolute;left:0;right:0;bottom:5px;display:flex;gap:2px;justify-content:center">${c.map(x=>`<i style="width:5px;height:5px;border-radius:50%;background:${k===CA.sel?'#fff':esc(x)}"></i>`).join('')}</span></button>`}
+  for(let d=1;d<=nd;d++){const k=ymd(y,m,d),c=por[k]?[...por[k]].slice(0,4):[];g+=`<button type="button" data-cad="${k}" class="${k===hj?'hoje':''} ${k===CA.sel?'sel':''}" style="padding-bottom:8px">${d}<span style="position:absolute;left:0;right:0;bottom:5px;display:flex;gap:2px;justify-content:center">${c.map(x=>x==='ring'?`<i style="width:5px;height:5px;border-radius:50%;box-sizing:border-box;border:1.5px solid ${k===CA.sel?'#fff':'#c9a46a'}"></i>`:`<i style="width:5px;height:5px;border-radius:50%;background:${k===CA.sel?'#fff':esc(x)}"></i>`).join('')}</span></button>`}
   return`<div class="cg">${g}</div>`}
 function caForm(){const l=CA.ed;return`<div class="sec" id="caform" style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px"><h3>${l.id?'Editar lembrete':'Novo lembrete'}</h3>
   <label>O quê<input id="cat" value="${esc(l.titulo||'')}" placeholder="ligar pra Andressa, pagar DAS…"></label>
@@ -945,14 +947,14 @@ function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=
   const tit=CA.sel?(()=>{const d=pd(CA.sel);return d.getDate()+' de '+MESES[d.getMonth()]})():'Tudo de '+MESES[m];
   return header('calendário')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><button class="pri" id="canovo">+ Lembrete</button></div>
   ${CA.ed?caForm():''}
-  <div class="chips" style="margin-top:12px">${chip('ag','Agendas','#9FC6E7')}${chip('lem','Lembretes','var(--rosa)')}${chip('tr','Trânsitos','#c9a46a')}</div>
+  <div class="chips" style="margin-top:12px">${chip('ag','Agendas','#9FC6E7')}${chip('lem','Lembretes','var(--rosa)')}${chip('cic','Ciclo','#c2405a')}${chip('tr','Trânsitos','#c9a46a')}</div>
   <div class="cal" style="margin-top:8px"><div class="calh"><button type="button" data-cam="-1" aria-label="Mês anterior">‹</button><b style="flex:1;text-align:center;font-size:18px">${MESES[m]} ${y}</b><button type="button" data-cam="1" aria-label="Próximo mês">›</button></div>${caGrid(E)}
   ${CA.gmsg[caYM(y,m)]?`<p class="note">${esc(CA.gmsg[caYM(y,m)])}</p>`:''}
   <div class="dia"><h3>${esc(tit)}${CA.sel?' <button type="button" class="lnk" data-cad="">ver o mês</button>':''}</h3>${lista.length?lista.map(caRow).join(''):'<p class="empty">Nenhum compromisso '+(CA.sel?'nesse dia':'nesse mês')+'.</p>'}</div>${CA.fil.tr?caTrSec():''}</div>
   </main>`}
 
 function caTrSec(){const{y,m}=CA,d=CA.sel;let L=astAspectos(y,m).filter(x=>x.tk!=='mar');
-  if(d)L=L.filter(x=>x.ini<=d&&x.fim>=d);else L=L.filter(x=>x.exatos.some(e=>e.startsWith(caYM(y,m))));const dur=x=>pd(x.fim)-pd(x.ini);L.sort((p,q)=>dur(p)-dur(q)||p.orb-q.orb);
+  if(d)L=L.filter(x=>x.ini<=d&&x.fim>=d);else L=L.filter(x=>x.ini.startsWith(caYM(y,m))||x.exatos.some(e=>e.startsWith(caYM(y,m))));const dur=x=>pd(x.fim)-pd(x.ini);L.sort((p,q)=>dur(p)-dur(q)||p.orb-q.orb);
   const row=x=>{const t=TR[x.tk],ex=x.exatos.filter(e=>d?true:e.startsWith(caYM(y,m)));const hoje=d&&x.exatos.includes(d),comeca=d&&x.ini===d,termina=d&&x.fim===d,muda=hoje||comeca||termina;
     const per=x.ini===x.fim?'por volta de '+dBr(x.ini):mesAno(x.ini)+' a '+mesAno(x.fim);
     return`<div class="row" style="align-items:flex-start;${muda?'background:var(--rosa);color:#fff;border-radius:14px;padding:12px;margin:6px 0;border:0':''}"><span class="d" style="width:3.4em;font-size:20px;color:${muda?'#fff':'#a8844a'};line-height:1.1">${t[1]}${VS}<span style="font-size:14px;color:${muda?'#fff':'var(--mut)'}"> ${x.a[2]}${VS} </span><span style="color:${muda?'#fff':'var(--ink)'};${x.n[2].length>1?'font-size:12px;font-weight:700':''}">${x.n[2]}${x.n[2].length>1?'':VS}</span></span><span class="t"${muda?' style="color:#fff"':''}><b>${t[0]} ${x.a[3]} ${esc(x.n[6])}</b>${muda?` <span class="pill" style="background:#fff;color:var(--rosa);font-weight:700">${hoje?'exato hoje':comeca?'começa hoje':'termina hoje'}</span>`:''}<small style="white-space:normal${muda?';color:#fff;opacity:.92':''}">${t[2]} ${x.a[4][t[4]]} ${x.n[5]}.</small><small style="white-space:normal${muda?';color:#fff;opacity:.92':''}">${per}${ex.length?' · exato em '+ex.map(dBr).join(', '):''}</small></span></div>`};
@@ -980,32 +982,108 @@ function caBind(){app.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>ca
   const dk=document.getElementById('cadelok');if(dk)dk.onclick=()=>{const id=CA.ed.id;S.lem=(S.lem||[]).filter(x=>x.id!==id);apagar(id);CA.ed=null;CA.del=false;caRender()}}
 function abrirCal(){if(CA.y==null){const h=new Date();CA.y=h.getFullYear();CA.m=h.getMonth()}app.innerHTML=caView();caBind();caBusca(CA.y,CA.m)}
 
-/* ---- Rotina: marcar aeróbico, fortalecimento, alongamento, meditação e pele (manhã) ---- */
-const ROT_ITENS=[['aer','Aeróbico','c3'],['for','Fortalecimento','c0'],['alo','Alongamento','c2'],['med','Meditação','c1'],['pel','Pele manhã','c4']];const ROT_COR={aer:'#e0782e',for:'#c4553a',alo:'#c9a46a',med:'#8fa6d6',pel:'#e8cfa8'};
-const RT={dia:null};
+/* ---- Rotina: o dia em blocos (corpo, mente, práticas, emoções, alimentação) ---- */
+const ROT_BLOCOS=[
+ {k:'corpo',n:'Corpo',cor:'#e0782e',grupos:[
+   {n:'Movimento',itens:[['aer','Aeróbico'],['for','Fortalecimento'],['alo','Alongamento']]},
+   {n:'Cuidados do dia',itens:[['pel','Pele manhã'],['peln','Pele noite'],['jat',"Jato d'água bucal"]]},
+   {n:'De vez em quando',raro:1,itens:[['cab','Cortei cabelo'],['pcab','Pintei cabelo'],['unm','Unhas da mão'],['unp','Unhas do pé'],['dbu','Depilei buço'],['dpe','Depilei perna'],['dax','Depilei axila'],['dvi','Depilei virilha'],['sob','Tirei a sobrancelha']]}]},
+ {k:'mente',n:'Mente',cor:'#8fa6d6',grupos:[{n:'',itens:[['med','Meditação'],['ter','Terapia']]}]},
+ {k:'prat',n:'Práticas',cor:'#c9a46a',grupos:[{n:'',itens:[['ber','Berimbau'],['cap','Capoeira'],['des','Desenhei'],['pin','Pintei'],['li','Li'],['pla','Plantei'],['coz','Cozinhei'],['tra','Trabalhei'],['dfn','Dolce far niente']]}]}];
+const ROT_EMO=[
+ ['#e8b04a','Luz',['alegria','gratidão','paz','calma','amor','ternura','entusiasmo','esperança','orgulho','alívio','confiança','inspiração','curiosidade','leveza','criatividade','conexão']],
+ ['#8fa6d6','Recolhimento',['tristeza','saudade','solidão','melancolia','desânimo','nostalgia','vulnerabilidade','cansaço','tédio']],
+ ['#d9603b','Fogo',['raiva','irritação','frustração','impaciência','ciúme','inveja','indignação']],
+ ['#a98bc9','Aperto',['medo','ansiedade','preocupação','insegurança','vergonha','culpa','confusão','sobrecarga','angústia']]];
+const ROT_REF=[['cafe','Café da manhã'],['almoco','Almoço'],['lanche','Lanche'],['jantar','Jantar'],['outros','Beliscos e bebidas']];
+const ROT_CICLO=[['','não'],['leve','leve'],['media','médio'],['intensa','intenso']];
+const RT={dia:null,abre:{},hist:null,rec:null,t:null};
 const rotDe=d=>(S.rot||[]).find(r=>r.data===d);
 const rotFez=(d,k)=>{const r=rotDe(d);return!!(r&&(r.feitos||[]).includes(k))};
 const rotMais=(d,n)=>{const x=pd(d);x.setDate(x.getDate()+n);return ymd(x.getFullYear(),x.getMonth(),x.getDate())};
 function rotSeq(k,ate){let d=rotFez(ate,k)?ate:rotMais(ate,-1),n=0;while(rotFez(d,k)&&n<999){n++;d=rotMais(d,-1)}return n}
-function rotSemana(k,ate){let n=0;for(let i=0;i<7;i++)if(rotFez(rotMais(ate,-i),k))n++;return n}
-function rotView(){const hj=today();if(!RT.dia)RT.dia=hj;const d=RT.dia,dt=pd(d);
+function rotUltima(k,ate){const ds=(S.rot||[]).filter(r=>r.data<=ate&&(r.feitos||[]).includes(k)).map(r=>r.data).sort();if(!ds.length)return null;return Math.round((pd(ate)-pd(ds[ds.length-1]))/864e5)}
+function rotSono(r){if(!r||!r.dormi||!r.acordei)return'';const[a,b]=r.dormi.split(':').map(Number),[c,e]=r.acordei.split(':').map(Number);let m=(c*60+e)-(a*60+b);if(m<=0)m+=1440;return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')}
+function rotReg(d){S.rot=S.rot||[];let r=rotDe(d);if(!r){r={id:'rot-'+d,data:d,feitos:[]};S.rot.push(r)}return r}
+function rotGuarda(r){clearTimeout(RT.t);RT.t=setTimeout(()=>salvar(r,'rot'),900)}
+function rotDiario(b){return b.grupos.filter(g=>!g.raro).flatMap(g=>g.itens)}
+function rotChip(k,n,on,cor,extra){return`<button type="button" data-rot="${k}" style="padding:8px 13px;border-radius:999px;font-size:14.5px;font-weight:${on?600:400};border:1.5px solid ${on?cor:'var(--line)'};background:${on?cor:'transparent'};color:${on?'#1c130c':'var(--ink)'};min-height:0">${on?'✓ ':''}${esc(n)}${extra?`<small style="opacity:.7;font-weight:400"> · ${extra}</small>`:''}</button>`}
+const ROT_WRAP='display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px';
+function rotBloco(id,titulo,cor,resumo,corpo){const ab=RT.abre[id]!==false;return`<section style="background:var(--card);border:1px solid var(--line);border-left:5px solid ${cor};border-radius:16px;padding:12px 14px;margin-top:12px"><button type="button" data-rab="${id}" style="all:unset;display:flex;width:100%;align-items:center;cursor:pointer"><b style="font-size:19px;flex:1">${titulo}</b><span style="font-size:13px;color:var(--mut)">${resumo}</span><span style="margin-left:10px;color:var(--mut)">${ab?'▾':'▸'}</span></button>${ab?`<div style="margin-top:6px">${corpo}</div>`:''}</section>`}
+function rotView(){const hj=today();if(!RT.dia)RT.dia=hj;const d=RT.dia,dt=pd(d),r=rotDe(d)||{feitos:[]},F=r.feitos||[];
   const nomeDia=d===hj?'Hoje':d===rotMais(hj,-1)?'Ontem':['domingo','segunda','terça','quarta','quinta','sexta','sábado'][dt.getDay()];
-  const r=rotDe(d),feitos=r?r.feitos||[]:[];
-  const tiles=ROT_ITENS.map(([k,n,c])=>{const on=feitos.includes(k),sq=rotSeq(k,d),sm=rotSemana(k,d);
-    return`<button type="button" class="tile ${c}" data-rot="${k}" style="min-height:118px;flex-direction:column;align-items:flex-start;justify-content:space-between;position:relative;${on?'':'opacity:.42;filter:saturate(.55)'}"><span style="position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;border:2px solid #f6eddc;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;${on?'background:#f6eddc;color:#2e1c11':''}">${on?'✓':''}</span><h2 style="font-size:19px;line-height:1.2;margin-top:24px">${n}</h2><span style="font-size:12.5px;opacity:.9">${sq>1?sq+' dias seguidos · ':''}${sm}/7 na semana</span></button>`}).join('');
-  const N=28,ini=rotMais(hj,-(N-1));
-  const mapa=ROT_ITENS.map(([k,n,c])=>`<div style="display:flex;align-items:center;gap:8px;margin:7px 0"><span style="width:7.2em;font-size:13px;color:var(--mut);flex:none">${n}</span><span style="display:grid;grid-template-columns:repeat(${N},1fr);gap:2px;flex:1">${Array.from({length:N},(_,i)=>{const x=rotMais(ini,i),f=rotFez(x,k);return`<i title="${br(x)}" style="height:16px;border-radius:3px;${f?'background:'+ROT_COR[k]:'background:var(--line);opacity:.6'}${x===d?';outline:2px solid var(--rosa)':''}"></i>`}).join('')}</span></div>`).join('');
-  const tot=feitos.length;
+  let html='';
+  ROT_BLOCOS.forEach(b=>{const di=rotDiario(b),feitosB=di.filter(([k])=>F.includes(k)).length;
+    let corpo=b.grupos.map(g=>`${g.n?`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 0">${g.n}</p>`:''}<div style="${ROT_WRAP}">${g.itens.map(([k,n])=>{const on=F.includes(k);let ex='';if(g.raro){const u=rotUltima(k,d);ex=on?'':u==null?'':u===0?'hoje':'há '+u+(u===1?' dia':' dias')}else{const s=rotSeq(k,d);ex=s>1?s+' seguidos':''}return rotChip(k,n,on,b.cor,ex)}).join('')}</div>`).join('');
+    if(b.k==='corpo'){const sono=rotSono(r);corpo+=`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 4px">Sono ${sono?'· <b style="color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px">'+sono+' de sono</b>':''}</p><div style="display:flex;gap:10px"><label style="flex:1;margin:0">Dormi<input type="time" data-rcampo="dormi" value="${esc(r.dormi||'')}"></label><label style="flex:1;margin:0">Acordei<input type="time" data-rcampo="acordei" value="${esc(r.acordei||'')}"></label></div>
+      <p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 0">Menstruação</p><div style="${ROT_WRAP}">${ROT_CICLO.map(([v,n])=>`<button type="button" data-rcic="${v}" style="padding:8px 13px;border-radius:999px;font-size:14.5px;min-height:0;border:1.5px solid ${(r.ciclo||'')===v?'#c2405a':'var(--line)'};background:${(r.ciclo||'')===v&&v?'#c2405a':'transparent'};color:${(r.ciclo||'')===v&&v?'#fff':'var(--ink)'};font-weight:${(r.ciclo||'')===v?600:400}">${n}</button>`).join('')}</div>${r.ciclo?`<p class="note">${rotCicloInfo(d)}</p>`:''}`}
+    if(b.k==='mente')corpo+=rotSonhoHtml(r);
+    html+=rotBloco(b.k,b.n,b.cor,feitosB+'/'+di.length,corpo)});
+  const E=r.emo||[];
+  html+=rotBloco('emo','Emoções','#e8b04a',E.length?E.length+' marcadas':'',`<p class="note" style="margin:0 0 4px">Marque tudo que você sentiu hoje.</p>`+ROT_EMO.map(([c,n,l])=>`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 0">${n}</p><div style="${ROT_WRAP}">${l.map(e=>{const on=E.includes(e);return`<button type="button" data-remo="${e}" style="padding:7px 12px;border-radius:999px;font-size:14px;min-height:0;border:1.5px solid ${on?c:'var(--line)'};background:${on?c:'transparent'};color:${on?'#1c130c':'var(--ink)'};font-weight:${on?600:400}">${e}</button>`}).join('')}</div>`).join(''));
+  const C=r.comida||{},nRef=ROT_REF.filter(([k])=>C[k]).length;
+  html+=rotBloco('com','Alimentação','#7fae6a',nRef?nRef+'/'+ROT_REF.length:'',ROT_REF.map(([k,n])=>`<label style="margin:8px 0 0">${n}<textarea rows="2" data-rcom="${k}" placeholder="o que você comeu…">${esc(C[k]||'')}</textarea></label>`).join(''));
   return header('rotina')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div>
-  <div class="calh" style="margin-top:10px"><button type="button" data-rd="-1" aria-label="Dia anterior">‹</button><b style="flex:1;text-align:center;font-size:20px">${nomeDia}<small style="display:block;font-size:13px;font-weight:400;color:var(--mut)">${br(d)} · ${tot}/${ROT_ITENS.length} feitos</small></b><button type="button" data-rd="1" aria-label="Próximo dia" ${d>=hj?'disabled':''}>›</button></div>
-  <div class="tiles" style="margin-top:12px">${tiles}</div>
-  <div class="sec" style="margin-top:22px"><h3>Últimas 4 semanas</h3>${mapa}<p class="note" style="margin-top:6px">Cada quadradinho é um dia, do mais antigo (esquerda) até hoje (direita).</p></div></main>`}
+  <div class="calh" style="margin-top:10px"><button type="button" data-rd="-1" aria-label="Dia anterior">‹</button><b style="flex:1;text-align:center;font-size:20px">${nomeDia}<small style="display:block;font-size:13px;font-weight:400;color:var(--mut)">${br(d)} · vai salvando sozinho</small></b><button type="button" data-rd="1" aria-label="Próximo dia" ${d>=hj?'disabled':''}>›</button></div>
+  ${html}${rotHist()}</main>`}
+/* ciclo: dia do ciclo e previsão da próxima */
+function rotCicloInicios(){const ds=(S.rot||[]).filter(r=>r.ciclo).map(r=>r.data).sort();return ds.filter(d=>!ds.includes(rotMais(d,-1))&&!ds.includes(rotMais(d,-2)))}
+function rotCicloInfo(d){const ini=rotCicloInicios().filter(x=>x<=d);if(!ini.length)return'';const i0=ini[ini.length-1],n=Math.round((pd(d)-pd(i0))/864e5)+1;const p=rotCicloPrev();return'Dia '+n+' do ciclo'+(p?' · próxima prevista pra '+br(p.d):'')}
+function rotCicloPrev(){const ini=rotCicloInicios();if(ini.length<2)return null;const gaps=ini.slice(1).map((x,i)=>Math.round((pd(x)-pd(ini[i]))/864e5)).filter(g=>g>=20&&g<=45).slice(-6);if(!gaps.length)return null;const m=Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length);return{d:rotMais(ini[ini.length-1],m),m}}
+/* sonho: gravar áudio, transcrever enquanto fala, salvar no Drive */
+function rotSonhoHtml(r){const s=r.sonho||{},rec=RT.rec;
+  return`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 4px">Sonhei?</p>
+  ${rec&&rec.dia===RT.dia?`<button type="button" id="rsparar" class="pri" style="width:100%;background:#c2405a">■ Parar · <span id="rstempo">0:00</span></button><p class="note" id="rsvivo" style="margin-top:6px">${esc(rec.txt||'ouvindo…')}</p>`
+   :`<button type="button" id="rsgravar" class="pri" style="width:100%;background:var(--navy)">● ${s.audio?'Gravar de novo':'Gravar contando o sonho'}</button>`}
+  ${s.audio?`<p class="note" style="margin-top:6px"><a href="${esc(s.audio)}" target="_blank" rel="noopener" style="color:var(--rosa)">▶ ouvir o áudio</a></p>`:''}
+  ${RT.subindo?'<p class="note">salvando o áudio…</p>':''}
+  <label style="margin-top:8px">Sonho (transcrição)<textarea rows="4" data-rsonho placeholder="a transcrição aparece aqui; dá pra corrigir">${esc(s.texto||'')}</textarea></label>`}
+async function rotGravar(){if(!navigator.mediaDevices||!window.MediaRecorder){alert('Esse celular não deixou gravar áudio aqui. Dá pra ditar pelo microfone do teclado no campo do sonho.');return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){alert('Sem acesso ao microfone.');return}
+  const mime=MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'';
+  const mr=new MediaRecorder(st,mime?{mimeType:mime}:{}),ch=[],dia=RT.dia,t0=Date.now();
+  const rec=RT.rec={dia,mr,st,txt:'',fim:''};mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){try{const sr=new SR();sr.lang='pt-BR';sr.continuous=true;sr.interimResults=true;rec.sr=sr;
+    sr.onresult=ev=>{let fin='',tmp='';for(let i=0;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}rec.fim=fin;rec.txt=(fin+tmp).trim();const v=document.getElementById('rsvivo');if(v)v.textContent=rec.txt||'ouvindo…'};
+    sr.onend=()=>{if(RT.rec===rec&&mr.state==='recording'){try{sr.start()}catch(e){}}};sr.start()}catch(e){}}
+  mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());clearInterval(rec.iv);try{rec.sr&&rec.sr.stop()}catch(e){}
+    const r=rotReg(dia);r.sonho=r.sonho||{};const txt=(rec.txt||'').trim();if(txt)r.sonho.texto=(r.sonho.texto?r.sonho.texto+'\n':'')+txt;
+    RT.rec=null;RT.subindo=true;rotRender();rotGuarda(r);
+    try{const blob=new Blob(ch,{type:mime||'audio/webm'}),b64=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});
+      const ext=(mime||'audio/webm').includes('mp4')?'m4a':'webm';const res=await api('audio_salvar',{b64,mime:mime||'audio/webm',nome:'SONHO '+dia+' '+new Date().toTimeString().slice(0,5).replace(':','h')+'.'+ext});r.sonho.audio=res.url;rotGuarda(r)}
+    catch(e){alert(/desconhecida/.test(e.message)?'A transcrição ficou salva, mas o áudio precisa do Apps Script atualizado.':'Não consegui salvar o áudio: '+e.message)}
+    RT.subindo=false;rotRender()};
+  mr.start(1000);rec.iv=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000),el=document.getElementById('rstempo');if(el)el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);rotRender()}
+/* medidor por blocos: 28 dias, uma linha por bloco */
+function rotHist(){const hj=today(),N=28,ini=rotMais(hj,-(N-1)),dias=Array.from({length:N},(_,i)=>rotMais(ini,i));
+  const cel=(d,bg,op,tit)=>`<i data-rhd="${d}" title="${tit}" style="height:12px;border-radius:3px;cursor:pointer;background:${bg};opacity:${op}${d===RT.dia?';outline:2px solid var(--ink);outline-offset:1px':''}"></i>`;
+  const vazio='var(--line)';
+  const linha=(id,n,cells,sub)=>`<div style="margin:9px 0"><button type="button" data-rhb="${id}" style="all:unset;cursor:pointer;font-size:13px;color:var(--mut);display:flex;gap:6px"><span>${n}</span>${sub!==undefined?`<span>${RT.hist===id?'▾':'▸'}</span>`:''}</button><div style="display:grid;grid-template-columns:repeat(${N},1fr);gap:2px;margin-top:4px">${cells}</div>${RT.hist===id&&sub?sub:''}</div>`;
+  let h='';
+  ROT_BLOCOS.forEach(b=>{const it=rotDiario(b);h+=linha(b.k,b.n,dias.map(d=>{const f=it.filter(([k])=>rotFez(d,k)).length/it.length;return cel(d,f?b.cor:vazio,f?.25+.75*f:.5,br(d))}).join(''),
+    b.grupos.flatMap(g=>g.itens).map(([k,n])=>`<div style="display:flex;align-items:center;gap:6px;margin:3px 0 0 8px"><span style="width:8.5em;flex:none;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</span><span style="display:grid;grid-template-columns:repeat(${N},1fr);gap:2px;flex:1">${dias.map(d=>cel(d,rotFez(d,k)?b.cor:vazio,rotFez(d,k)?1:.5,br(d))).join('')}</span></div>`).join(''))});
+  h+=linha('sono','Sono',dias.map(d=>{const s=rotSono(rotDe(d));if(!s)return cel(d,vazio,.5,br(d));const hh=parseInt(s)+parseInt(s.split('h')[1])/60;return cel(d,'#8fa6d6',Math.min(1,Math.max(.2,(hh-4)/5)),br(d)+' · '+s)}).join(''));
+  h+=linha('ciclo','Menstruação',dias.map(d=>{const r=rotDe(d),c=r&&r.ciclo;return cel(d,c?'#c2405a':vazio,c?(c==='leve'?.45:c==='media'?.75:1):.5,br(d))}).join(''));
+  h+=linha('emo','Emoções',dias.map(d=>{const E=(rotDe(d)||{}).emo||[];if(!E.length)return cel(d,vazio,.5,br(d));const cont=ROT_EMO.map(([c,n,l])=>[c,E.filter(e=>l.includes(e)).length]).sort((a,b)=>b[1]-a[1]);return cel(d,cont[0][0],Math.min(1,.35+E.length*.12),br(d)+' · '+E.join(', '))}).join(''));
+  h+=linha('com','Alimentação',dias.map(d=>{const C=(rotDe(d)||{}).comida||{},n=ROT_REF.filter(([k])=>C[k]).length;return cel(d,n?'#7fae6a':vazio,n?.25+.75*n/ROT_REF.length:.5,br(d))}).join(''));
+  return`<div class="sec" style="margin-top:22px"><h3>Últimas 4 semanas</h3><p class="note" style="margin:0 0 4px">Quanto mais forte a cor, mais coisa feita no dia. Toque num quadradinho pra abrir o dia, ou no nome do bloco pra ver item por item.</p>${h}</div>`}
 function rotRender(){if(route().v!=='rot')return;const s=window.scrollY;app.innerHTML=rotView();rotBind();window.scrollTo(0,s)}
-function rotBind(){app.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const n=rotMais(RT.dia,+b.dataset.rd);if(n<=today()){RT.dia=n;rotRender()}});
-  app.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{const k=b.dataset.rot,d=RT.dia;S.rot=S.rot||[];let r=rotDe(d);
-    if(!r){r={id:'rot-'+d,data:d,feitos:[]};S.rot.push(r)}const i=r.feitos.indexOf(k);if(i>=0)r.feitos.splice(i,1);else r.feitos.push(k);
-    if(navigator.vibrate)navigator.vibrate(12);rotRender();salvar(r,'rot')})}
+function rotBind(){const d=RT.dia;
+  app.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const n=rotMais(RT.dia,+b.dataset.rd);if(n<=today()){RT.dia=n;rotRender()}});
+  app.querySelectorAll('[data-rab]').forEach(b=>b.onclick=()=>{const k=b.dataset.rab;RT.abre[k]=RT.abre[k]===false;rotRender()});
+  app.querySelectorAll('[data-rhb]').forEach(b=>b.onclick=()=>{const k=b.dataset.rhb;RT.hist=RT.hist===k?null:k;rotRender()});
+  app.querySelectorAll('[data-rhd]').forEach(b=>b.onclick=()=>{RT.dia=b.dataset.rhd;rotRender();window.scrollTo(0,0)});
+  app.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{const k=b.dataset.rot,r=rotReg(d);const i=r.feitos.indexOf(k);if(i>=0)r.feitos.splice(i,1);else r.feitos.push(k);if(navigator.vibrate)navigator.vibrate(10);rotRender();rotGuarda(r)});
+  app.querySelectorAll('[data-remo]').forEach(b=>b.onclick=()=>{const e=b.dataset.remo,r=rotReg(d);r.emo=r.emo||[];const i=r.emo.indexOf(e);if(i>=0)r.emo.splice(i,1);else r.emo.push(e);rotRender();rotGuarda(r)});
+  app.querySelectorAll('[data-rcic]').forEach(b=>b.onclick=()=>{const r=rotReg(d);r.ciclo=b.dataset.rcic;rotRender();rotGuarda(r)});
+  app.querySelectorAll('[data-rcampo]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r[i.dataset.rcampo]=i.value;rotRender();rotGuarda(r)});
+  app.querySelectorAll('[data-rcom]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r.comida=r.comida||{};r.comida[i.dataset.rcom]=i.value.trim();rotGuarda(r)});
+  app.querySelectorAll('[data-rsonho]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r.sonho=r.sonho||{};r.sonho.texto=i.value.trim();rotGuarda(r)});
+  const g=document.getElementById('rsgravar');if(g)g.onclick=rotGravar;
+  const p=document.getElementById('rsparar');if(p)p.onclick=()=>{if(RT.rec&&RT.rec.mr.state!=='inactive')RT.rec.mr.stop()}}
 function abrirRot(){RT.dia=today();app.innerHTML=rotView();rotBind()}
+
 function render(){const r=route();if(r.v!=='edit'){draft=null;confirmDel=false}
 if(r.v==='home')app.innerHTML=home();else if(r.v==='alq'){app.innerHTML=alq();alqBind()}else if(r.v==='casa'){app.innerHTML=casa();casaBind()}else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else if(r.v==='pasta'){abrirPasta(r.id)}else if(r.v==='fin'){abrirFin();return}else if(r.v==='ervas'){abrirErvas();return}else if(r.v==='saude'){abrirSaude();return}else if(r.v==='mapa'){app.innerHTML=astView();astBind()}else if(r.v==='julia'){abrirJulia()}else if(r.v==='cal'){abrirCal()}else if(r.v==='rot'){abrirRot()}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
 function bindEdit(r,{x,isP,isA,isU,isF,isM,isC,list}){const K=r.k;const volta=()=>{if(isU){EV.aba='uso';EV.sel=null}if(isC)SA.aba='rotina';go(isC?'saude':isF||isM?'casa':isU?'ervas':'alquimias')};const fm=document.getElementById('fm');
@@ -1023,7 +1101,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){e
 function setSt(s){status=s;const e=document.getElementById('st');if(e)e.textContent=s}
 
 /* ---- salvar na planilha ---- */
-async function salvar(x,k){if(k===true)k='pao';if(k===false)k='queijo';if(k==='alq'){x.cat='alq';x.tipo=x.nome||'Alquimia'}if(k==='uso'){x.cat='uso';x.tipo=x.erva||'Erva';x.status=x.forma||''}if(k==='chk'){x.cat='checkup';x.tipo=x.nome||'Check-up';x.status=x.freq||''}if(k==='fax'){x.cat='faxina';x.tipo=x.tarefa||'Tarefa';x.status=x.freq||''}if(k==='man'){x.cat='manut';x.tipo=x.oque||'Manutenção';x.status=x.comodo||''}if(k==='lem'){x.cat='lembrete';x.tipo=x.titulo||'Lembrete';x.status=x.hora||''}if(k==='rot'){x.cat='rotina';x.tipo='Rotina';x.status=(x.feitos||[]).length+'/5'}guarda();setSt('salvando…');try{await api('reg_salvar',{tipo:k==='alq'?'alquimia':k==='uso'?'uso':k==='fax'||k==='man'||k==='chk'||k==='lem'||k==='rot'?'casa':k,reg:x});setSt('salvo')}catch(e){setSt('não salvou: '+e.message)}}
+async function salvar(x,k){if(k===true)k='pao';if(k===false)k='queijo';if(k==='alq'){x.cat='alq';x.tipo=x.nome||'Alquimia'}if(k==='uso'){x.cat='uso';x.tipo=x.erva||'Erva';x.status=x.forma||''}if(k==='chk'){x.cat='checkup';x.tipo=x.nome||'Check-up';x.status=x.freq||''}if(k==='fax'){x.cat='faxina';x.tipo=x.tarefa||'Tarefa';x.status=x.freq||''}if(k==='man'){x.cat='manut';x.tipo=x.oque||'Manutenção';x.status=x.comodo||''}if(k==='lem'){x.cat='lembrete';x.tipo=x.titulo||'Lembrete';x.status=x.hora||''}if(k==='rot'){x.cat='rotina';x.tipo='Rotina';x.status=(x.feitos||[]).length+' feitos'}guarda();setSt('salvando…');try{await api('reg_salvar',{tipo:k==='alq'?'alquimia':k==='uso'?'uso':k==='fax'||k==='man'||k==='chk'||k==='lem'||k==='rot'?'casa':k,reg:x});setSt('salvo')}catch(e){setSt('não salvou: '+e.message)}}
 async function apagar(id){guarda();setSt('apagando…');try{await api('reg_apagar',{id});setSt('apagado')}catch(e){setSt('não apagou: '+e.message)}}
 async function carregar(){setSt('atualizando…');try{const d=await api('reg_ler');const qq=d.queijos||[];S={paes:d.paes||[],queijos:qq.filter(o=>!['alq','uso','faxina','manut','checkup','lembrete','rotina'].includes(o.cat)),alq:[...(d.alquimias||[]),...qq.filter(o=>o.cat==='alq')],uso:[...(d.usos||[]),...qq.filter(o=>o.cat==='uso')],fax:[...(d.casa||[]),...qq].filter(o=>o.cat==='faxina'),man:[...(d.casa||[]),...qq].filter(o=>o.cat==='manut'),chk:[...(d.casa||[]),...qq].filter(o=>o.cat==='checkup'),lem:[...(d.casa||[]),...qq].filter(o=>o.cat==='lembrete'),rot:[...(d.casa||[]),...qq].filter(o=>o.cat==='rotina')};guarda();setSt('');const r=route();if(r.v==='alq'||r.v==='home'||r.v==='casa')render();else if(r.v==='cal')caRender();else if(r.v==='rot')rotRender();else if(r.v==='saude')saudeRender();else if(r.v==='ervas')evRender()}catch(e){setSt('sem conexão')}}
 

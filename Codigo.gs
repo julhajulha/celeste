@@ -66,6 +66,7 @@ function rodar(tool, i) {
   if (tool === "exame_novo") return exameNovo(i);
   if (tool === "pdf") return pdfDe(i);
   if (tool === "cal") return calEventos(i);
+  if (tool === "audio_salvar") return audioSalvar(i);
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -501,4 +502,13 @@ function lembreteApagar(id) {
   if (!old) return;
   try { CalendarApp.getDefaultCalendar().getEventById(old.split("|")[0]).deleteEvent(); } catch (e) {}
   pr.deleteProperty(k);
+}
+
+// ---- Rotina › Sonhei?: guarda o áudio do sonho na pasta SONHOS do Celeste ----
+const SONHOS_PASTA = "1Ssfq0KoeMj_K2W8fEUeoHT64cUtYKt5H";
+function audioSalvar(i) {
+  if (!i.b64) throw new Error("Faltou o áudio.");
+  const nome = String(i.nome || "SONHO.m4a").replace(/[\\/:*?"<>|]/g, "").slice(0, 150);
+  const f = DriveApp.getFolderById(SONHOS_PASTA).createFile(Utilities.newBlob(Utilities.base64Decode(i.b64), i.mime || "audio/mp4", nome));
+  return { url: f.getUrl(), id: f.getId() };
 }
