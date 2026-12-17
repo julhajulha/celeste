@@ -929,7 +929,7 @@ function caEventos(y,m){const E=[],ini=ymd(y,m,1),fim=caFim(y,m);
   return E.sort((a,b)=>(a.d+(a.h||'00:00')).localeCompare(b.d+(b.h||'00:00')))}
 const CA_COR={lem:'var(--rosa)',tr:'#c9a46a'};
 function caRow(e){const cor=e.tipo==='ag'?(e.cor||'var(--navy)'):CA_COR[e.tipo];const attr=e.tipo==='tr'?`data-catr="${e.d}"`:e.tipo==='lem'?`data-calem="${esc(e.x.id)}"`:'';
-  return`<button type="button" class="row" ${attr} style="align-items:flex-start;${e.tipo==='ag'?'cursor:default':''}"><span class="d">${br(e.d)}<small style="display:block">${e.h||(e.tipo==='tr'?'✦':'dia todo')}</small></span><span style="width:4px;align-self:stretch;border-radius:4px;background:${esc(cor)};flex:none"></span><span class="t">${esc(e.t)}<small style="white-space:normal">${esc(e.sub)}</small></span>${e.tipo==='tr'?'<span class="pill">mapa ›</span>':e.tipo==='lem'?'<span class="pill">editar</span>':''}</button>`}
+  return`<button type="button" class="row" ${attr} style="align-items:flex-start;${e.tipo==='ag'?'cursor:default':''}"><span class="d">${br(e.d)}<small style="display:block">${e.h||(e.tipo==='tr'?'✦':'dia todo')}</small></span><span style="width:4px;align-self:stretch;border-radius:4px;background:${esc(cor)};flex:none"></span><span class="t">${esc(e.t)}<small style="white-space:normal">${esc(e.sub)}</small></span>${e.tipo==='lem'?'<span class="pill">editar</span>':''}</button>`}
 function caGrid(E){const{y,m}=CA,ini=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),hj=today();const por={};E.forEach(e=>{(por[e.d]=por[e.d]||new Set()).add(e.tipo==='ag'?(e.cor||'var(--navy)'):CA_COR[e.tipo])});
   let g=['D','S','T','Q','Q','S','S'].map(w=>`<span class="wd">${w}</span>`).join('');for(let i=0;i<ini;i++)g+='<span></span>';
   for(let d=1;d<=nd;d++){const k=ymd(y,m,d),c=por[k]?[...por[k]].slice(0,4):[];g+=`<button type="button" data-cad="${k}" class="${k===hj?'hoje':''} ${k===CA.sel?'sel':''}" style="padding-bottom:8px">${d}<span style="position:absolute;left:0;right:0;bottom:5px;display:flex;gap:2px;justify-content:center">${c.map(x=>`<i style="width:5px;height:5px;border-radius:50%;background:${k===CA.sel?'#fff':esc(x)}"></i>`).join('')}</span></button>`}
@@ -940,7 +940,7 @@ function caForm(){const l=CA.ed;return`<div class="sec" id="caform" style="backg
   <label>Nota<textarea id="can" rows="2">${esc(l.nota||'')}</textarea></label>
   <p class="note">Ele também entra na sua agenda do Google, com aviso no celular na hora${l.hora?'':' (sem hora, avisa às 9h)'}.</p>
   <div class="bar" style="margin-top:10px">${l.id?(CA.del?`<button type="button" class="pri" id="cadelok" style="background:#b5532a">Apagar mesmo</button><button type="button" class="lnk" id="cadelno">não</button>`:`<button type="button" class="lnk" id="cadel" style="color:#b5532a">Apagar</button>`):''}<span style="margin-left:auto"></span><button type="button" class="lnk" id="caclose">Cancelar</button><button type="button" class="pri" id="casave">Salvar</button></div></div>`}
-function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=hj.getMonth()}const{y,m}=CA;const E=caEventos(y,m);const lista=CA.sel?E.filter(e=>e.d===CA.sel):E.filter(e=>!CA.sel);
+function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=hj.getMonth()}const{y,m}=CA;const E=caEventos(y,m);const lista=(CA.sel?E.filter(e=>e.d===CA.sel):E).filter(e=>e.tipo!=='tr');
   const chip=(k,l,c)=>`<button type="button" data-caf="${k}" class="${CA.fil[k]?'on':''}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:6px"></i>${l}</button>`;
   const tit=CA.sel?(()=>{const d=pd(CA.sel);return d.getDate()+' de '+MESES[d.getMonth()]})():'Tudo de '+MESES[m];
   return header('calendário')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><button class="pri" id="canovo">+ Lembrete</button></div>
@@ -948,8 +948,16 @@ function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=
   <div class="chips" style="margin-top:12px">${chip('ag','Agendas','#9FC6E7')}${chip('lem','Lembretes','var(--rosa)')}${chip('tr','Trânsitos','#c9a46a')}</div>
   <div class="cal" style="margin-top:8px"><div class="calh"><button type="button" data-cam="-1" aria-label="Mês anterior">‹</button><b style="flex:1;text-align:center;font-size:18px">${MESES[m]} ${y}</b><button type="button" data-cam="1" aria-label="Próximo mês">›</button></div>${caGrid(E)}
   ${CA.gmsg[caYM(y,m)]?`<p class="note">${esc(CA.gmsg[caYM(y,m)])}</p>`:''}
-  <div class="dia"><h3>${esc(tit)}${CA.sel?' <button type="button" class="lnk" data-cad="">ver o mês</button>':''}</h3>${lista.length?lista.map(caRow).join(''):'<p class="empty">Nada '+(CA.sel?'nesse dia':'nesse mês')+'.</p>'}</div></div>
-  <div class="sec"><button class="tile c4" style="min-height:0;width:100%;display:block" data-go="mapa"><h2 style="font-size:22px">Mapa astral</h2><p style="font-size:13px;margin-top:6px;opacity:.9">Seu mapa natal e os trânsitos de ${MESES[m]}</p></button></div></main>`}
+  <div class="dia"><h3>${esc(tit)}${CA.sel?' <button type="button" class="lnk" data-cad="">ver o mês</button>':''}</h3>${lista.length?lista.map(caRow).join(''):'<p class="empty">Nenhum compromisso '+(CA.sel?'nesse dia':'nesse mês')+'.</p>'}</div>${CA.fil.tr?caTrSec():''}</div>
+  </main>`}
+
+function caTrSec(){const{y,m}=CA,d=CA.sel;let L=astAspectos(y,m).filter(x=>x.tk!=='mar');
+  if(d)L=L.filter(x=>x.ini<=d&&x.fim>=d);else L=L.filter(x=>x.exatos.some(e=>e.startsWith(caYM(y,m))));
+  const row=x=>{const t=TR[x.tk],ex=x.exatos.filter(e=>d?true:e.startsWith(caYM(y,m)));const hoje=d&&x.exatos.includes(d);
+    const per=x.ini===x.fim?'por volta de '+dBr(x.ini):mesAno(x.ini)+' a '+mesAno(x.fim);
+    return`<div class="row" style="align-items:flex-start"><span class="d" style="width:3.4em;font-size:20px;color:#a8844a;line-height:1.1">${t[1]}${VS}<span style="font-size:14px;color:var(--mut)"> ${x.a[2]}${VS} </span><span style="color:var(--ink);${x.n[2].length>1?'font-size:12px;font-weight:700':''}">${x.n[2]}${x.n[2].length>1?'':VS}</span></span><span class="t"><b>${t[0]} ${x.a[3]} ${esc(x.n[6])}</b>${hoje?' <span class="pill">exato hoje</span>':''}<small style="white-space:normal">${t[2]} ${x.a[4][t[4]]} ${x.n[5]}.</small><small style="white-space:normal">${per}${ex.length?' · exato em '+ex.map(dBr).join(', '):''}</small></span></div>`};
+  return`<div class="dia" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"><h3><span style="color:#a8844a">✦</span> Trânsitos ${d?'do dia':'de '+MESES[m]}</h3>${L.length?L.map(row).join(''):'<p class="empty">Nenhum trânsito forte '+(d?'nesse dia':'exato nesse mês')+'.</p>'}
+  <button type="button" class="pri" data-camapa style="width:100%;margin-top:10px;background:var(--cacau,#4a3324)">Ir pro mapa</button></div>`}
 function caRender(){if(route().v!=='cal')return;const s=window.scrollY;app.innerHTML=caView();caBind();window.scrollTo(0,s)}
 async function caBusca(y,m){const k=caYM(y,m);if(CA.g[k])return;CA.g[k]=[];CA.gmsg[k]='Buscando suas agendas…';caRender();
   try{const r=await api('cal',{ini:ymd(y,m,1),fim:caFim(y,m)});CA.g[k]=r.ev||[];CA.gmsg[k]=''}
@@ -958,7 +966,7 @@ function caMes(d){CA.m+=d;if(CA.m<0){CA.m=11;CA.y--}if(CA.m>11){CA.m=0;CA.y++}CA
 function caBind(){app.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>caMes(+b.dataset.cam));
   app.querySelectorAll('[data-cad]').forEach(b=>b.onclick=()=>{const k=b.dataset.cad;CA.sel=k&&k!==CA.sel?k:null;caRender()});
   app.querySelectorAll('[data-caf]').forEach(b=>b.onclick=()=>{const k=b.dataset.caf;CA.fil[k]=CA.fil[k]?0:1;caRender()});
-  app.querySelectorAll('[data-catr]').forEach(b=>b.onclick=()=>{const d=b.dataset.catr;AST.m={y:+d.slice(0,4),m:+d.slice(5,7)-1};go('mapa')});
+  app.querySelectorAll('[data-catr]').forEach(b=>b.onclick=()=>{CA.sel=b.dataset.catr;caRender()});app.querySelectorAll('[data-camapa]').forEach(b=>b.onclick=()=>{AST.m={y:CA.y,m:CA.m};go('mapa')});
   app.querySelectorAll('[data-calem]').forEach(b=>b.onclick=()=>{const l=(S.lem||[]).find(x=>x.id===b.dataset.calem);if(l){CA.ed=JSON.parse(JSON.stringify(l));CA.del=false;caRender();window.scrollTo(0,0)}});
   const nv=document.getElementById('canovo');if(nv)nv.onclick=()=>{CA.ed={data:CA.sel||today()};CA.del=false;caRender();window.scrollTo(0,0)};
   if(!CA.ed)return;const v=id=>document.getElementById(id).value.trim();
