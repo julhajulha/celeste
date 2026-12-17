@@ -1,6 +1,6 @@
 // Guarda a tela do app para abrir rápido; os dados sempre vêm da planilha.
-const CACHE = 'celeste-v27';
-const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'abertura.js', 'vetor.json', 'cobra.json'];
+const CACHE = 'celeste-v28';
+const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'abertura.js', 'vetor.json', 'cobra.json', 'astro.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
