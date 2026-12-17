@@ -500,12 +500,12 @@ function nRank(){const s=NS[N.src],n=N.draws.length,u=nConc()?'concursos':'sorte
   <p class="note" style="margin-top:10px">Pelo acaso, a cada momento uns ${Math.round(L.length*.07)} números aparecem como "subindo forte" e outros tantos como "descendo forte", mesmo sem padrão nenhum.</p>`}
 // ================= NÚMEROS · nova versão: tudo à vista, um toque pro histórico =================
 const N2={view:'grade',k:null};
-const N2SRC=[['loto','Lotomania'],['mega','Mega Mega'],['s60','Mega meu'],['s100','Meu 0 a 100']];
+const N2SRC=[['loto','Verdadeira Mania'],['s100','Mania Nossa'],['mega','Mega Mega'],['s60','Mega meu']];
 function n2View(){const sty=(numView().match(/<style>[\s\S]*?<\/style>/)||[''])[0],u=nConc()?'concursos':'sorteios',s=NS[N.src];
 const sb=(k,l)=>`<button data-ns="${k}" class="${N.src===k?'on':''}">${l}</button>`,vb=(k,l)=>`<button data-v="${k}" class="${N2.view===k?'on':''}">${l}</button>`;
 const top=`<div class="bar"><button class="lnk" data-go="projetos">‹ Projetos pessoais</button></div><div class="nseg" id="n2src">${N2SRC.map(([k,l])=>sb(k,l)).join('')}</div>`;
 if(N2.k!=null){const k=N2.k,pv=k>s.lo?k-1:null,nx=k<s.hi?k+1:null;
- return header('números · nova versão')+sty+`<style>#n2src button{font-size:14px;padding:0 4px;white-space:nowrap}.n2h{display:flex;align-items:center;gap:10px;margin:6px 0 4px}.n2h b{font-family:'Josefin Sans',sans-serif;font-size:56px;line-height:1;color:var(--rosa)}.n2h span{flex:1;color:var(--mut);font-size:14px}.n2h button{min-width:48px}</style><main class="wrap" id="n2">${top}
+ return header('números · nova versão')+sty+`<style>#n2src{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;gap:1px;background:var(--line)}#n2src button{border-radius:0!important;padding:0 6px;white-space:nowrap}.n2h{display:flex;align-items:center;gap:10px;margin:6px 0 4px}.n2h b{font-family:'Josefin Sans',sans-serif;font-size:56px;line-height:1;color:var(--rosa)}.n2h span{flex:1;color:var(--mut);font-size:14px}.n2h button{min-width:48px}</style><main class="wrap" id="n2">${top}
  <div class="bar" style="margin:0"><button class="lnk" id="n2back">‹ Todos os números</button></div>
  <div class="n2h"><b>${k}</b><span>${(N2SRC.find(x=>x[0]===N.src)||['',s.name])[1]}<br><span id="nmsg">${esc(N.msg)}</span></span>${pv!=null?`<button data-nk="${pv}">‹ ${pv}</button>`:''}${nx!=null?`<button data-nk="${nx}">${nx} ›</button>`:''}</div>
  <div class="nst" id="nst" style="margin-top:6px"></div><div class="nst" id="n2x" style="margin-top:0"></div>
@@ -514,7 +514,7 @@ if(N2.k!=null){const k=N2.k,pv=k>s.lo?k-1:null,nx=k<s.hi?k+1:null;
  <div class="nbox" style="position:relative"><canvas id="ncv"></canvas><i class="hcur" id="ncur"></i><i id="ndot" style="position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--rosa);border:2px solid var(--bg);display:none;pointer-events:none"></i><div class="htip" id="ntip"></div></div>
  <p class="note">A linha laranja é o ${k}; as cinzas são os outros números. Trechos grossos com fundo laranja: subidas. Azuis: descidas. Passe o dedo ou o mouse pra ver os detalhes.</p>
  <div id="nvelw"></div><div id="nhist"></div></main>`}
-return header('números · nova versão')+sty+`<style>#n2src button{font-size:14px;padding:0 4px;white-space:nowrap}</style><main class="wrap" id="n2">${top}
+return header('números · nova versão')+sty+`<style>#n2src{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;gap:1px;background:var(--line)}#n2src button{border-radius:0!important;padding:0 6px;white-space:nowrap}</style><main class="wrap" id="n2">${top}
  <div class="nseg" id="n2v">${vb('grade','Números')}${vb('top','Top 50')}${vb('sobe','Subindo')}${vb('curvas','Curvas')}</div>
  <p class="note" id="nmsg" style="margin:0 0 8px">${esc(N.msg)}</p><div id="n2c"></div></main>`}
 function n2Fill(){const c=document.getElementById('n2c'),s=NS[N.src],n=N.draws.length,u=nConc()?'concursos':'sorteios';
