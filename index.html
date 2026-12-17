@@ -918,7 +918,7 @@ async function abrirJulia(){app.innerHTML=juView();juBind();
   catch(e){JU.msg='Não consegui abrir: '+e.message;juRender()}}
 
 /* ---- Calendário: agendas do Google + lembretes do Celeste + trânsitos astrológicos ---- */
-const CA={y:null,m:null,sel:null,g:{},gmsg:{},fil:{ag:1,lem:1,cic:1,tr:1},ed:null,del:false};
+const CA={y:null,m:null,sel:null,g:{},gmsg:{},fil:{ag:1,lem:1,cic:1,rot:1,tr:1},ed:null,del:false};
 const caYM=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
 const caFim=(y,m)=>ymd(y,m,new Date(y,m+1,0).getDate());
 function caTransitos(y,m){const pre=caYM(y,m);const L=astAspectos(y,m).filter(x=>x.tk!=='mar');return[...L.flatMap(x=>x.exatos.filter(d=>d.startsWith(pre)).map(d=>({tipo:'tr',d,h:'',t:TR[x.tk][0]+' '+x.a[2]+VS+' '+x.n[1],sub:TR[x.tk][2]+' '+x.a[4][TR[x.tk][4]]+' '+x.n[5]+'.'})))]}
@@ -929,6 +929,7 @@ function caEventos(y,m){const E=[],ini=ymd(y,m,1),fim=caFim(y,m);
     (S.rot||[]).filter(r=>!r.ciclo&&(r.sint||[]).length&&r.data>=ini&&r.data<=fim).forEach(r=>E.push({tipo:'cic',d:r.data,h:'',t:'Sintomas',sub:r.sint.map(k=>(ROT_SINT.find(x=>x[0]===k)||[,k])[1].toLowerCase()).join(' · '),cor:'#c2405a'}));
     {const vis=new Set();for(let x=rotMais(ini,-1);x<=fim;x=rotMais(x,1)){const o=rotOvu(x);if(!o||vis.has(o.ov))continue;vis.add(o.ov);for(let t=o.fi;t<=o.ff;t=rotMais(t,1))if(t>=ini&&t<=fim)E.push({tipo:'cic',d:t,h:'',t:t===o.ov?'Ovulação provável':'Janela fértil',sub:t===o.ov?'estimada pela duração média do ciclo ('+o.m+' dias)':'ovulação provável em '+br(o.ov),cor:t===o.ov?'#f2c4d0':'#7d5560'})}}
     const p=rotCicloPrev();if(p)for(let i=0;i<5;i++){const d=rotMais(p.d,i);if(d>=ini&&d<=fim&&d>today()&&!rotDe(d))E.push({tipo:'cic',d,h:'',t:'Menstruação prevista',sub:'ciclo médio de '+p.m+' dias',cor:'#e7a3b0'})}}
+  if(CA.fil.rot){for(let x=ini;x<=fim;x=rotMais(x,1)){const r=rotDe(x),n=r?(r.feitos||[]).length+ROT_TEMPO.reduce((t,[tp])=>t+((r.tempo||{})[tp]||[]).length,0):0;if(n)E.push({tipo:'rot',d:x,h:'',t:'',sub:'',cor:'#9bb58a',so:1});if(x>=today()&&caRotVence(x).length)E.push({tipo:'rot',d:x,h:'',t:'',sub:'',cor:'#d9603b',so:1})}}
   if(CA.fil.tr)E.push(...caTransitos(y,m));
   return E.sort((a,b)=>(a.d+(a.h||'00:00')).localeCompare(b.d+(b.h||'00:00')))}
 const CA_COR={lem:'var(--rosa)',tr:'#c9a46a'};
@@ -944,15 +945,15 @@ function caForm(){const l=CA.ed;return`<div class="sec" id="caform" style="backg
   <label>Nota<textarea id="can" rows="2">${esc(l.nota||'')}</textarea></label>
   <p class="note">Ele também entra na sua agenda do Google, com aviso no celular na hora${l.hora?'':' (sem hora, avisa às 9h)'}.</p>
   <div class="bar" style="margin-top:10px">${l.id?(CA.del?`<button type="button" class="pri" id="cadelok" style="background:#b5532a">Apagar mesmo</button><button type="button" class="lnk" id="cadelno">não</button>`:`<button type="button" class="lnk" id="cadel" style="color:#b5532a">Apagar</button>`):''}<span style="margin-left:auto"></span><button type="button" class="lnk" id="caclose">Cancelar</button><button type="button" class="pri" id="casave">Salvar</button></div></div>`}
-function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=hj.getMonth()}const{y,m}=CA;const E=caEventos(y,m);const lista=(CA.sel?E.filter(e=>e.d===CA.sel):E).filter(e=>e.tipo!=='tr');
+function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=hj.getMonth()}const{y,m}=CA;const E=caEventos(y,m);const lista=(CA.sel?E.filter(e=>e.d===CA.sel):E).filter(e=>e.tipo!=='tr'&&!e.so);
   const chip=(k,l,c)=>`<button type="button" data-caf="${k}" class="${CA.fil[k]?'on':''}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:6px"></i>${l}</button>`;
   const tit=CA.sel?(()=>{const d=pd(CA.sel);return d.getDate()+' de '+MESES[d.getMonth()]})():'Tudo de '+MESES[m];
   return header('calendário')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><button class="pri" id="canovo">+ Lembrete</button></div>
   ${CA.ed?caForm():''}
-  <div class="chips" style="margin-top:12px">${chip('ag','Agendas','#9FC6E7')}${chip('lem','Lembretes','var(--rosa)')}${chip('cic','Ciclo','#c2405a')}${chip('tr','Trânsitos','#c9a46a')}</div>
+  <div class="chips" style="margin-top:12px">${chip('ag','Agendas','#9FC6E7')}${chip('lem','Lembretes','var(--rosa)')}${chip('cic','Ciclo','#c2405a')}${chip('rot','Rotina','#9bb58a')}${chip('tr','Trânsitos','#c9a46a')}</div>
   <div class="cal" style="margin-top:8px"><div class="calh"><button type="button" data-cam="-1" aria-label="Mês anterior">‹</button><b style="flex:1;text-align:center;font-size:18px">${MESES[m]} ${y}</b><button type="button" data-cam="1" aria-label="Próximo mês">›</button></div>${caGrid(E)}
   ${CA.gmsg[caYM(y,m)]?`<p class="note">${esc(CA.gmsg[caYM(y,m)])}</p>`:''}
-  <div class="dia"><h3>${esc(tit)}${CA.sel?' <button type="button" class="lnk" data-cad="">ver o mês</button>':''}</h3>${lista.length?lista.map(caRow).join(''):'<p class="empty">Nenhum compromisso '+(CA.sel?'nesse dia':'nesse mês')+'.</p>'}</div>${CA.fil.tr?caTrSec():''}</div>
+  <div class="dia"><h3>${esc(tit)}${CA.sel?' <button type="button" class="lnk" data-cad="">ver o mês</button>':''}</h3>${lista.length?lista.map(caRow).join(''):'<p class="empty">Nenhum compromisso '+(CA.sel?'nesse dia':'nesse mês')+'.</p>'}</div>${CA.fil.rot?caRotSec():''}${CA.fil.tr?caTrSec():''}</div>
   </main>`}
 
 function caTrSec(){const{y,m}=CA,d=CA.sel;let L=astAspectos(y,m).filter(x=>x.tk!=='mar');
@@ -962,6 +963,19 @@ function caTrSec(){const{y,m}=CA,d=CA.sel;let L=astAspectos(y,m).filter(x=>x.tk!
     return`<div class="row" style="align-items:flex-start;${muda?'background:var(--rosa);color:#fff;border-radius:14px;padding:12px;margin:6px 0;border:0':''}"><span class="d" style="width:3.4em;font-size:20px;color:${muda?'#fff':'#a8844a'};line-height:1.1">${t[1]}${VS}<span style="font-size:14px;color:${muda?'#fff':'var(--mut)'}"> ${x.a[2]}${VS} </span><span style="color:${muda?'#fff':'var(--ink)'};${x.n[2].length>1?'font-size:12px;font-weight:700':''}">${x.n[2]}${x.n[2].length>1?'':VS}</span></span><span class="t"${muda?' style="color:#fff"':''}><b>${t[0]} ${x.a[3]} ${esc(x.n[6])}</b>${muda?` <span class="pill" style="background:#fff;color:var(--rosa);font-weight:700">${hoje?'exato hoje':comeca?'começa hoje':'termina hoje'}</span>`:''}<small style="white-space:normal${muda?';color:#fff;opacity:.92':''}">${t[2]} ${x.a[4][t[4]]} ${x.n[5]}.</small><small style="white-space:normal${muda?';color:#fff;opacity:.92':''}">${per}${ex.length?' · exato em '+ex.map(dBr).join(', '):''}</small></span></div>`};
   return`<div class="dia" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"><h3><span style="color:#a8844a">✦</span> Trânsitos ${d?'do dia':'de '+MESES[m]}</h3>${L.length?L.map(row).join(''):'<p class="empty">Nenhum trânsito forte '+(d?'nesse dia':'exato nesse mês')+'.</p>'}
   <button type="button" class="pri" data-camapa style="width:100%;margin-top:10px;background:var(--cacau,#4a3324)">Ir pro mapa</button></div>`}
+/* rotina no calendário: o que foi feito no dia + o que vence de casa */
+function caRotVence(d){const hj=today();if(d<hj)return[];if(d===hj)return rotAtrasadas(d).map(x=>({...x,txt:'atrasada '+x.dias+(x.dias===1?' dia':' dias')})).concat(ROT_CASA.flatMap(b=>b.grupos.flatMap(g=>g.itens).map(([k,n])=>{const a=rotAtraso(k,d);return a&&a.falta===0&&!rotFez(d,k)?{k,n,cor:b.cor,txt:'vence hoje'}:null}).filter(Boolean)));
+  return ROT_CASA.flatMap(b=>b.grupos.flatMap(g=>g.itens).map(([k,n])=>{const a=rotAtraso(k,hj);if(!a||a.u==null)return null;const due=rotMais(hj,Math.max(0,a.falta));return due===d?{k,n,cor:b.cor,txt:'vence'}:null}).filter(Boolean))}
+function caRotSec(){const d=CA.sel;if(!d)return'';const r=rotDe(d)||{},F=r.feitos||[];
+  const nomes=L=>L.flatMap(b=>b.grupos.flatMap(g=>g.itens).filter(([k])=>F.includes(k)).map(([k,n])=>[n,b.cor]));
+  const pes=nomes(ROT_BLOCOS),cas=nomes(ROT_CASA),tempo=ROT_TEMPO.flatMap(([tp,tn,cor])=>((r.tempo||{})[tp]||[]).map(e=>[e.n+' · '+rotMin(e.min),cor])),vence=caRotVence(d);
+  const pill=([n,c])=>`<span style="display:inline-block;padding:5px 11px;border-radius:999px;font-size:13.5px;background:${c};color:#1c130c;font-weight:600;margin:3px 4px 3px 0">${esc(n)}</span>`;
+  const grupo=(t,L)=>L.length?`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px">${t}</p><div>${L.map(pill).join('')}</div>`:'';
+  const nada=!pes.length&&!cas.length&&!tempo.length&&!vence.length;
+  return`<div class="dia" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"><h3>Rotina do dia</h3>${nada?'<p class="empty">Nada marcado na Rotina nesse dia.</p>':''}
+  ${vence.length?`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#f0a184;margin:10px 0 2px">Casa pra fazer</p><div>${vence.map(x=>`<span style="display:inline-block;padding:5px 11px;border-radius:999px;font-size:13.5px;border:1.5px solid #d9603b;color:#f0a184;margin:3px 4px 3px 0">${esc(x.n)} <small>· ${x.txt}</small></span>`).join('')}</div>`:''}
+  ${grupo('Pessoal',pes)}${grupo('Estudo e projetos',tempo)}${grupo('Casa',cas)}
+  <button type="button" class="lnk" data-carot="${d}" style="margin-top:8px">Abrir esse dia na Rotina ›</button></div>`}
 function caRender(){if(route().v!=='cal')return;const s=window.scrollY;app.innerHTML=caView();caBind();window.scrollTo(0,s)}
 async function caBusca(y,m){const k=caYM(y,m);if(CA.g[k])return;CA.g[k]=[];CA.gmsg[k]='Buscando suas agendas…';caRender();
   try{const r=await api('cal',{ini:ymd(y,m,1),fim:caFim(y,m)});CA.g[k]=r.ev||[];CA.gmsg[k]=''}
@@ -970,7 +984,7 @@ function caMes(d){CA.m+=d;if(CA.m<0){CA.m=11;CA.y--}if(CA.m>11){CA.m=0;CA.y++}CA
 function caBind(){app.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>caMes(+b.dataset.cam));
   app.querySelectorAll('[data-cad]').forEach(b=>b.onclick=()=>{const k=b.dataset.cad;CA.sel=k&&k!==CA.sel?k:null;caRender()});
   app.querySelectorAll('[data-caf]').forEach(b=>b.onclick=()=>{const k=b.dataset.caf;CA.fil[k]=CA.fil[k]?0:1;caRender()});
-  app.querySelectorAll('[data-catr]').forEach(b=>b.onclick=()=>{CA.sel=b.dataset.catr;caRender()});app.querySelectorAll('[data-camapa]').forEach(b=>b.onclick=()=>{AST.m={y:CA.y,m:CA.m};go('mapa')});
+  app.querySelectorAll('[data-catr]').forEach(b=>b.onclick=()=>{CA.sel=b.dataset.catr;caRender()});app.querySelectorAll('[data-carot]').forEach(b=>b.onclick=()=>{RT.ir=b.dataset.carot;go('rotina')});app.querySelectorAll('[data-camapa]').forEach(b=>b.onclick=()=>{AST.m={y:CA.y,m:CA.m};go('mapa')});
   app.querySelectorAll('[data-calem]').forEach(b=>b.onclick=()=>{const l=(S.lem||[]).find(x=>x.id===b.dataset.calem);if(l){CA.ed=JSON.parse(JSON.stringify(l));CA.del=false;caRender();window.scrollTo(0,0)}});
   const nv=document.getElementById('canovo');if(nv)nv.onclick=()=>{CA.ed={data:CA.sel||today()};CA.del=false;caRender();window.scrollTo(0,0)};
   if(!CA.ed)return;const v=id=>document.getElementById(id).value.trim();
@@ -1147,7 +1161,7 @@ function rotBind(){const d=RT.dia;
   app.querySelectorAll('[data-rsonho]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r.sonho=r.sonho||{};r.sonho.texto=i.value.trim();rotGuarda(r)});
   const g=document.getElementById('rsgravar');if(g)g.onclick=rotGravar;
   const p=document.getElementById('rsparar');if(p)p.onclick=()=>{if(RT.rec&&RT.rec.mr.state!=='inactive')RT.rec.mr.stop()}}
-function abrirRot(){RT.dia=today();app.innerHTML=rotView();rotBind()}
+function abrirRot(){RT.dia=RT.ir||today();RT.ir=null;app.innerHTML=rotView();rotBind()}
 
 
 /* ---- Alimentação: álcool e açúcar ---- */
