@@ -925,7 +925,9 @@ function caTransitos(y,m){const pre=caYM(y,m);const L=astAspectos(y,m).filter(x=
 function caEventos(y,m){const E=[],ini=ymd(y,m,1),fim=caFim(y,m);
   if(CA.fil.ag)(CA.g[caYM(y,m)]||[]).forEach(e=>{let d=e.d<ini?ini:e.d;const ate=(e.df||e.d)>fim?fim:(e.df||e.d);let n=0;while(d<=ate&&n<40){E.push({tipo:'ag',d,h:d===e.d?e.h:'',t:e.t,sub:[/@/.test(e.cal)?e.cal.split('@')[0]:e.cal,e.local].filter(Boolean).join(' · '),cor:e.cor});const x=pd(d);x.setDate(x.getDate()+1);d=ymd(x.getFullYear(),x.getMonth(),x.getDate());n++}});
   if(CA.fil.lem)(S.lem||[]).filter(l=>l.data&&l.data>=ini&&l.data<=fim).forEach(l=>E.push({tipo:'lem',d:l.data,h:l.hora||'',t:l.titulo||'Lembrete',sub:l.nota||'',x:l}));
-  if(CA.fil.cic){(S.rot||[]).filter(r=>r.ciclo&&r.data>=ini&&r.data<=fim).forEach(r=>E.push({tipo:'cic',d:r.data,h:'',t:'Menstruação',sub:'fluxo '+({leve:'leve',media:'médio',intensa:'intenso'}[r.ciclo]||''),cor:'#c2405a'}));
+  if(CA.fil.cic){(S.rot||[]).filter(r=>r.ciclo&&r.data>=ini&&r.data<=fim).forEach(r=>E.push({tipo:'cic',d:r.data,h:'',t:'Menstruação',sub:['fluxo '+({leve:'leve',media:'médio',intensa:'intenso'}[r.ciclo]||''),...(r.sint||[]).map(k=>(ROT_SINT.find(x=>x[0]===k)||[,k])[1].toLowerCase())].join(' · '),cor:'#c2405a'}));
+    (S.rot||[]).filter(r=>!r.ciclo&&(r.sint||[]).length&&r.data>=ini&&r.data<=fim).forEach(r=>E.push({tipo:'cic',d:r.data,h:'',t:'Sintomas',sub:r.sint.map(k=>(ROT_SINT.find(x=>x[0]===k)||[,k])[1].toLowerCase()).join(' · '),cor:'#c2405a'}));
+    {const vis=new Set();for(let x=rotMais(ini,-1);x<=fim;x=rotMais(x,1)){const o=rotOvu(x);if(!o||vis.has(o.ov))continue;vis.add(o.ov);for(let t=o.fi;t<=o.ff;t=rotMais(t,1))if(t>=ini&&t<=fim)E.push({tipo:'cic',d:t,h:'',t:t===o.ov?'Ovulação provável':'Janela fértil',sub:t===o.ov?'estimada pela duração média do ciclo ('+o.m+' dias)':'ovulação provável em '+br(o.ov),cor:t===o.ov?'#f2c4d0':'#7d5560'})}}
     const p=rotCicloPrev();if(p)for(let i=0;i<5;i++){const d=rotMais(p.d,i);if(d>=ini&&d<=fim&&d>today()&&!rotDe(d))E.push({tipo:'cic',d,h:'',t:'Menstruação prevista',sub:'ciclo médio de '+p.m+' dias',cor:'#e7a3b0'})}}
   if(CA.fil.tr)E.push(...caTransitos(y,m));
   return E.sort((a,b)=>(a.d+(a.h||'00:00')).localeCompare(b.d+(b.h||'00:00')))}
@@ -996,6 +998,7 @@ const ROT_EMO=[
  ['#d9603b','Fogo',['raiva','irritação','frustração','impaciência','ciúme','inveja','indignação']],
  ['#a98bc9','Aperto',['medo','ansiedade','preocupação','insegurança','vergonha','culpa','confusão','sobrecarga','angústia']]];
 const ROT_REF=[['cafe','Café da manhã'],['almoco','Almoço'],['lanche','Lanche'],['jantar','Jantar'],['outros','Beliscos e bebidas']];
+const ROT_SINT=[['colica','Cólica'],['irrit','Irritadiça']];
 const ROT_CICLO=[['','não'],['leve','leve'],['media','médio'],['intensa','intenso']];
 const RT={dia:null,abre:{},hist:null,rec:null,t:null};
 const rotDe=d=>(S.rot||[]).find(r=>r.data===d);
@@ -1016,7 +1019,8 @@ function rotView(){const hj=today();if(!RT.dia)RT.dia=hj;const d=RT.dia,dt=pd(d)
   ROT_BLOCOS.forEach(b=>{const di=rotDiario(b),feitosB=di.filter(([k])=>F.includes(k)).length;
     let corpo=b.grupos.map(g=>`${g.n?`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 0">${g.n}</p>`:''}<div style="${ROT_WRAP}">${g.itens.map(([k,n])=>{const on=F.includes(k);let ex='';if(g.raro){const u=rotUltima(k,d);ex=on?'':u==null?'':u===0?'hoje':'há '+u+(u===1?' dia':' dias')}else{const s=rotSeq(k,d);ex=s>1?s+' seguidos':''}return rotChip(k,n,on,b.cor,ex)}).join('')}</div>`).join('');
     if(b.k==='corpo'){const sono=rotSono(r);corpo+=`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 4px">Sono ${sono?'· <b style="color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px">'+sono+' de sono</b>':''}</p><div style="display:flex;gap:10px"><label style="flex:1;margin:0">Dormi<input type="time" data-rcampo="dormi" value="${esc(r.dormi||'')}"></label><label style="flex:1;margin:0">Acordei<input type="time" data-rcampo="acordei" value="${esc(r.acordei||'')}"></label></div>
-      <p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 0">Menstruação</p><div style="${ROT_WRAP}">${ROT_CICLO.map(([v,n])=>`<button type="button" data-rcic="${v}" style="padding:8px 13px;border-radius:999px;font-size:14.5px;min-height:0;border:1.5px solid ${(r.ciclo||'')===v?'#c2405a':'var(--line)'};background:${(r.ciclo||'')===v&&v?'#c2405a':'transparent'};color:${(r.ciclo||'')===v&&v?'#fff':'var(--ink)'};font-weight:${(r.ciclo||'')===v?600:400}">${n}</button>`).join('')}</div>${r.ciclo?`<p class="note">${rotCicloInfo(d)}</p>`:''}`}
+      <p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 0">Menstruação</p><div style="${ROT_WRAP}">${ROT_CICLO.map(([v,n])=>`<button type="button" data-rcic="${v}" style="padding:8px 13px;border-radius:999px;font-size:14.5px;min-height:0;border:1.5px solid ${(r.ciclo||'')===v?'#c2405a':'var(--line)'};background:${(r.ciclo||'')===v&&v?'#c2405a':'transparent'};color:${(r.ciclo||'')===v&&v?'#fff':'var(--ink)'};font-weight:${(r.ciclo||'')===v?600:400}">${n}</button>`).join('')}</div>${(()=>{const inf=rotCicloInfo(d),ov=rotOvuTxt(d);return inf||ov?`<p class="note">${[inf,ov&&(ov.startsWith('🥚')||ov.startsWith('Janela')?`<b style="color:#e7a3b0">${ov.replace('🥚 ','')}</b>`:ov)].filter(Boolean).join(' · ')}</p>`:''})()}
+      <p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 0">Sintomas</p><div style="${ROT_WRAP}">${ROT_SINT.map(([k,n])=>{const on=(r.sint||[]).includes(k);return`<button type="button" data-rsin="${k}" style="padding:8px 13px;border-radius:999px;font-size:14.5px;min-height:0;border:1.5px solid ${on?'#c2405a':'var(--line)'};background:${on?'#c2405a':'transparent'};color:${on?'#fff':'var(--ink)'};font-weight:${on?600:400}">${on?'✓ ':''}${n}</button>`}).join('')}</div>`}
     if(b.k==='mente')corpo+=rotSonhoHtml(r);
     html+=rotBloco(b.k,b.n,b.cor,feitosB+'/'+di.length,corpo)});
   const E=r.emo||[];
@@ -1028,8 +1032,12 @@ function rotView(){const hj=today();if(!RT.dia)RT.dia=hj;const d=RT.dia,dt=pd(d)
   ${html}${rotHist()}</main>`}
 /* ciclo: dia do ciclo e previsão da próxima */
 function rotCicloInicios(){const ds=(S.rot||[]).filter(r=>r.ciclo).map(r=>r.data).sort();return ds.filter(d=>!ds.includes(rotMais(d,-1))&&!ds.includes(rotMais(d,-2)))}
-function rotCicloInfo(d){const ini=rotCicloInicios().filter(x=>x<=d);if(!ini.length)return'';const i0=ini[ini.length-1],n=Math.round((pd(d)-pd(i0))/864e5)+1;const p=rotCicloPrev();return'Dia '+n+' do ciclo'+(p?' · próxima prevista pra '+br(p.d):'')}
-function rotCicloPrev(){const ini=rotCicloInicios();if(ini.length<2)return null;const gaps=ini.slice(1).map((x,i)=>Math.round((pd(x)-pd(ini[i]))/864e5)).filter(g=>g>=20&&g<=45).slice(-6);if(!gaps.length)return null;const m=Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length);return{d:rotMais(ini[ini.length-1],m),m}}
+function rotCicloInfo(d){const ini=rotCicloInicios().filter(x=>x<=d);if(!ini.length)return'';const i0=ini[ini.length-1],n=Math.round((pd(d)-pd(i0))/864e5)+1;const p=rotCicloPrev(),o=rotOvu(d);return'Dia '+n+' do ciclo'+(o?' · próxima menstruação prevista pra '+br(o.prox):'')+(p&&p.est?' (estimativa com ciclo de 28 dias até você marcar mais um ciclo)':'')}
+function rotCicloPrev(){const ini=rotCicloInicios();if(!ini.length)return null;const gaps=ini.slice(1).map((x,i)=>Math.round((pd(x)-pd(ini[i]))/864e5)).filter(g=>g>=20&&g<=45).slice(-6);const m=gaps.length?Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length):28;return{d:rotMais(ini[ini.length-1],m),m,est:!gaps.length}}
+/* ovulação estimada pra um dia: usa o ciclo em que o dia cai (início anterior + duração média) */
+function rotOvu(d){const ini=rotCicloInicios().filter(x=>x<=d),p=rotCicloPrev();if(!p)return null;let i0=ini.length?ini[ini.length-1]:null;if(!i0)return null;
+  while(rotMais(i0,p.m)<=d)i0=rotMais(i0,p.m);const prox=rotMais(i0,p.m),ov=rotMais(prox,-14);return{ov,fi:rotMais(ov,-5),ff:rotMais(ov,1),prox,m:p.m,est:p.est}}
+function rotOvuTxt(d){const o=rotOvu(d);if(!o)return'';if(d===o.ov)return'🥚 Ovulação provável hoje';if(d>=o.fi&&d<=o.ff)return'Janela fértil (ovulação provável em '+br(o.ov)+')';if(d<o.ov)return'Ovulação prevista pra '+br(o.ov);return''}
 /* sonho: gravar áudio, transcrever enquanto fala, salvar no Drive */
 function rotSonhoHtml(r){const s=r.sonho||{},rec=RT.rec;
   return`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:12px 0 4px">Sonhei?</p>
@@ -1080,6 +1088,7 @@ function rotBind(){const d=RT.dia;
   app.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{const k=b.dataset.rot,r=rotReg(d);const i=r.feitos.indexOf(k);if(i>=0)r.feitos.splice(i,1);else r.feitos.push(k);if(navigator.vibrate)navigator.vibrate(10);rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-remo]').forEach(b=>b.onclick=()=>{const e=b.dataset.remo,r=rotReg(d);r.emo=r.emo||[];const i=r.emo.indexOf(e);if(i>=0)r.emo.splice(i,1);else r.emo.push(e);rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const r=rotReg(d),v=+b.dataset.ren;r.energia=r.energia===v?0:v;rotRender();rotGuarda(r)});
+  app.querySelectorAll('[data-rsin]').forEach(b=>b.onclick=()=>{const r=rotReg(d),k=b.dataset.rsin;r.sint=r.sint||[];const i=r.sint.indexOf(k);if(i>=0)r.sint.splice(i,1);else r.sint.push(k);rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-rcic]').forEach(b=>b.onclick=()=>{const r=rotReg(d);r.ciclo=b.dataset.rcic;rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-rcampo]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r[i.dataset.rcampo]=i.value;rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-rcom]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r.comida=r.comida||{};r.comida[i.dataset.rcom]=i.value.trim();rotGuarda(r);rotRender()});
@@ -1128,8 +1137,8 @@ function padView(){const R=(S.rot||[]).filter(r=>r.data<=today());
     Math.max(0,PAD_MIN-se.length));
   /* 2. ciclo x energia x emoções */
   const fases=['menstrual','folicular','ovulatória','lútea'];const comF=R.filter(r=>padFase(r.data));
-  h+=padCard('Ciclo × energia × emoções','Fases contadas a partir do 1º dia de menstruação: menstrual (1–5), folicular (6–13), ovulatória (14–16) e lútea (17 em diante).',
-    padBarras(fases.map(f=>{const rs=comF.filter(r=>padFase(r.data)===f),v=rs.filter(r=>r.energia).map(r=>r.energia);return[f,padMed(v),v.length,`<p style="margin:-2px 0 6px 8.1em;font-size:13px">${padEmoTxt(rs.filter(r=>(r.emo||[]).length))}</p>`]}),5,'#c2405a'),
+  h+=padCard('Ciclo × energia × emoções × sintomas','Fases contadas a partir do 1º dia de menstruação: menstrual (1–5), folicular (6–13), ovulatória (14–16) e lútea (17 em diante).',
+    padBarras(fases.map(f=>{const rs=comF.filter(r=>padFase(r.data)===f),v=rs.filter(r=>r.energia).map(r=>r.energia);const si=ROT_SINT.map(([k,n])=>rs.length?n.toLowerCase()+' '+Math.round(rs.filter(r=>(r.sint||[]).includes(k)).length/rs.length*100)+'%':'').filter(Boolean).join(' · ');return[f,padMed(v),v.length,`<p style="margin:-2px 0 6px 8.1em;font-size:13px">${padEmoTxt(rs.filter(r=>(r.emo||[]).length))}${si?`<br><small style="color:#e7a3b0">${si}</small>`:''}</p>`]}),5,'#c2405a'),
     rotCicloInicios().length?Math.max(0,PAD_MIN-comF.filter(r=>r.energia).length):PAD_MIN);
   /* 3. sono x emoções */
   const pouco=comEmo.filter(r=>{const x=padHoras(r);return x!=null&&x<6.5}),bem=comEmo.filter(r=>{const x=padHoras(r);return x!=null&&x>=7});
