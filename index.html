@@ -837,7 +837,7 @@ const casaDe=g=>{g=((g%360)+360)%360;for(let i=0;i<12;i++){const a=CUSPS[i],b=CU
 const sep=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d};
 const ephIdx=k=>EPH_P.indexOf(k)+1;
 const posIn=(row,k)=>{const v=row[ephIdx(k)];return{g:Math.abs(v),r:v<0&&k!=='no'}};
-const dBr=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const dBr=s=>s.slice(8,10)+'/'+s.slice(5,7);const dBrA=s=>dBr(s)+'/'+s.slice(2,4);
 const mesAno=s=>MESES[+s.slice(5,7)-1].slice(0,3)+'/'+s.slice(2,4);
 function astAspectos(y,m){const ini=ymd(y,m,1),fim=ymd(y,m,new Date(y,m+1,0).getDate());
   const idx=EPH.map((r,i)=>i).filter(i=>EPH[i][0]>=ini&&EPH[i][0]<=fim);if(!idx.length)return[];const out=[];
@@ -870,7 +870,7 @@ function astView(){const hj=new Date();if(!AST.m)AST.m={y:hj.getFullYear(),m:hj.
   let row=EPH[0];for(const r of EPH){if(r[0]<=alvo)row=r;else break}
   const asp=astAspectos(y,m);const lentos=asp.filter(x=>x.tk!=='mar'),rapidos=asp.filter(x=>x.tk==='mar');
   const minY=+EPH[0][0].slice(0,4),maxY=+EPH[EPH.length-1][0].slice(0,4)-1;
-  const card=x=>{const t=TR[x.tk],per=x.ini===x.fim?'por volta de '+dBr(x.ini):x.ini.slice(0,7)===x.fim.slice(0,7)?dBr(x.ini)+' a '+dBr(x.fim):mesAno(x.ini)+' a '+mesAno(x.fim);if(x.ini===x.fim)x.exatos=[];
+  const card=x=>{const t=TR[x.tk],per=x.ini===x.fim?'por volta de '+dBrA(x.ini):'de '+dBrA(x.ini)+' a '+dBrA(x.fim);if(x.ini===x.fim)x.exatos=[];
     return`<div class="row" style="align-items:flex-start"><span class="d" style="font-size:22px;width:3.4em;color:var(--rosa);line-height:1.1">${t[1]}${VS}<span style="font-size:15px;color:var(--mut)"> ${x.a[2]}${VS} </span><span style="color:var(--ink);${x.n[2].length>2?'font-size:12px;font-weight:700':''}">${x.n[2]}${x.n[2].length>2?'':VS}</span></span><span class="t"><b>${t[0]} ${x.a[3]} ${esc(x.n[6])}</b><small style="white-space:normal">${t[2]} ${x.a[4][t[4]]} ${x.n[5]}.</small><small style="white-space:normal">${per}${x.corta?' (ou além)':''}${x.exatos.length?' · exato em '+x.exatos.map(dBr).join(', '):''}</small></span></div>`};
   return header('mapa astral')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="calendario">‹ Calendário</button><span style="margin-left:auto"></span><button class="lnk" data-go="pasta-${AST_PASTA}" data-pai="">Arquivos</button></div>
   <div class="bar" style="margin-top:4px"><h2>Mapa astral</h2></div>
@@ -921,7 +921,7 @@ async function abrirJulia(){app.innerHTML=juView();juBind();
 const CA={y:null,m:null,sel:null,g:{},gmsg:{},fil:{ag:1,lem:1,cic:1,tr:1},ed:null,del:false};
 const caYM=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
 const caFim=(y,m)=>ymd(y,m,new Date(y,m+1,0).getDate());
-function caTransitos(y,m){const pre=caYM(y,m);const L=astAspectos(y,m).filter(x=>x.tk!=='mar');return[...L.filter(x=>x.ini.startsWith(pre)).map(x=>({tipo:'tr',ini:1,d:x.ini,h:'',t:'começa',sub:''})),...L.flatMap(x=>x.exatos.filter(d=>d.startsWith(pre)).map(d=>({tipo:'tr',d,h:'',t:TR[x.tk][0]+' '+x.a[2]+VS+' '+x.n[1],sub:TR[x.tk][2]+' '+x.a[4][TR[x.tk][4]]+' '+x.n[5]+'.'})))]}
+function caTransitos(y,m){const pre=caYM(y,m);const L=astAspectos(y,m).filter(x=>x.tk!=='mar');return[...L.flatMap(x=>x.exatos.filter(d=>d.startsWith(pre)).map(d=>({tipo:'tr',d,h:'',t:TR[x.tk][0]+' '+x.a[2]+VS+' '+x.n[1],sub:TR[x.tk][2]+' '+x.a[4][TR[x.tk][4]]+' '+x.n[5]+'.'})))]}
 function caEventos(y,m){const E=[],ini=ymd(y,m,1),fim=caFim(y,m);
   if(CA.fil.ag)(CA.g[caYM(y,m)]||[]).forEach(e=>{let d=e.d<ini?ini:e.d;const ate=(e.df||e.d)>fim?fim:(e.df||e.d);let n=0;while(d<=ate&&n<40){E.push({tipo:'ag',d,h:d===e.d?e.h:'',t:e.t,sub:[/@/.test(e.cal)?e.cal.split('@')[0]:e.cal,e.local].filter(Boolean).join(' · '),cor:e.cor});const x=pd(d);x.setDate(x.getDate()+1);d=ymd(x.getFullYear(),x.getMonth(),x.getDate());n++}});
   if(CA.fil.lem)(S.lem||[]).filter(l=>l.data&&l.data>=ini&&l.data<=fim).forEach(l=>E.push({tipo:'lem',d:l.data,h:l.hora||'',t:l.titulo||'Lembrete',sub:l.nota||'',x:l}));
@@ -956,7 +956,7 @@ function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=
 function caTrSec(){const{y,m}=CA,d=CA.sel;let L=astAspectos(y,m).filter(x=>x.tk!=='mar');
   if(d)L=L.filter(x=>x.ini<=d&&x.fim>=d);else L=L.filter(x=>x.ini.startsWith(caYM(y,m))||x.exatos.some(e=>e.startsWith(caYM(y,m))));const dur=x=>pd(x.fim)-pd(x.ini);L.sort((p,q)=>dur(p)-dur(q)||p.orb-q.orb);
   const row=x=>{const t=TR[x.tk],ex=x.exatos.filter(e=>d?true:e.startsWith(caYM(y,m)));const hoje=d&&x.exatos.includes(d),comeca=d&&x.ini===d,termina=d&&x.fim===d,muda=hoje||comeca||termina;
-    const per=x.ini===x.fim?'por volta de '+dBr(x.ini):mesAno(x.ini)+' a '+mesAno(x.fim);
+    const per=x.ini===x.fim?'por volta de '+dBrA(x.ini):'de '+dBrA(x.ini)+' a '+dBrA(x.fim);
     return`<div class="row" style="align-items:flex-start;${muda?'background:var(--rosa);color:#fff;border-radius:14px;padding:12px;margin:6px 0;border:0':''}"><span class="d" style="width:3.4em;font-size:20px;color:${muda?'#fff':'#a8844a'};line-height:1.1">${t[1]}${VS}<span style="font-size:14px;color:${muda?'#fff':'var(--mut)'}"> ${x.a[2]}${VS} </span><span style="color:${muda?'#fff':'var(--ink)'};${x.n[2].length>1?'font-size:12px;font-weight:700':''}">${x.n[2]}${x.n[2].length>1?'':VS}</span></span><span class="t"${muda?' style="color:#fff"':''}><b>${t[0]} ${x.a[3]} ${esc(x.n[6])}</b>${muda?` <span class="pill" style="background:#fff;color:var(--rosa);font-weight:700">${hoje?'exato hoje':comeca?'começa hoje':'termina hoje'}</span>`:''}<small style="white-space:normal${muda?';color:#fff;opacity:.92':''}">${t[2]} ${x.a[4][t[4]]} ${x.n[5]}.</small><small style="white-space:normal${muda?';color:#fff;opacity:.92':''}">${per}${ex.length?' · exato em '+ex.map(dBr).join(', '):''}</small></span></div>`};
   return`<div class="dia" style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"><h3><span style="color:#a8844a">✦</span> Trânsitos ${d?'do dia':'de '+MESES[m]}</h3>${L.length?L.map(row).join(''):'<p class="empty">Nenhum trânsito forte '+(d?'nesse dia':'exato nesse mês')+'.</p>'}
   <button type="button" class="pri" data-camapa style="width:100%;margin-top:10px;background:var(--cacau,#4a3324)">Ir pro mapa</button></div>`}
