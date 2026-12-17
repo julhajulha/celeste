@@ -65,6 +65,7 @@ function rodar(tool, i) {
   if (tool === "agenda_sync") return agendaSync();
   if (tool === "exame_novo") return exameNovo(i);
   if (tool === "pdf") return pdfDe(i);
+  if (tool === "cal") return calEventos(i);
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -110,6 +111,7 @@ function regSalvar(i) {
     if (k >= 0) sh.getRange(k + 2, 1, 1, row.length).setValues([row]);
     else sh.appendRow(row);
     if (o.cat === "checkup") { try { agendaSync(); } catch (e) {} }
+    if (o.cat === "lembrete") { try { lembreteSync(o); } catch (e) {} }
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
@@ -122,6 +124,7 @@ function regApagar(i) {
     const ids = sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0]));
     const k = ids.indexOf(String(i.id));
     if (k >= 0) sh.deleteRow(k + 2);
+    lembreteApagar(i.id);
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
@@ -461,4 +464,41 @@ function pdfDe(i) {
     pdf = Utilities.newBlob(html, "text/html", nome + ".html").getAs(MimeType.PDF);
   } else pdf = f.getAs(MimeType.PDF);
   return { nome: nome + ".pdf", b64: Utilities.base64Encode(pdf.getBytes()) };
+}
+
+// ---- Calendário: junta todas as agendas do Google (as que aparecem nesta conta) ----
+function calEventos(i) {
+  const tz = "America/Sao_Paulo", fmt = (d, p) => Utilities.formatDate(d, tz, p);
+  const ini = new Date(i.ini + "T00:00:00-03:00"), fim = new Date(i.fim + "T23:59:59-03:00"), ev = [];
+  CalendarApp.getAllCalendars().forEach(c => {
+    try { if (c.isHidden()) return; } catch (e) {}
+    let es; try { es = c.getEvents(ini, fim); } catch (e) { return; }
+    es.forEach(e => {
+      if (/^Celeste › Lembretes/.test(e.getDescription() || "")) return; // os lembretes já vêm do Celeste
+      const dia = e.isAllDayEvent();
+      const s = dia ? e.getAllDayStartDate() : e.getStartTime();
+      const f = dia ? new Date(e.getAllDayEndDate().getTime() - 1000) : e.getEndTime();
+      ev.push({ t: e.getTitle(), d: fmt(s, "yyyy-MM-dd"), df: fmt(f, "yyyy-MM-dd"), h: dia ? "" : fmt(s, "HH:mm"), cal: c.getName(), cor: c.getColor(), local: e.getLocation() || "" });
+    });
+  });
+  return { ev };
+}
+
+// Lembretes do Celeste também viram evento na agenda principal, com aviso no celular.
+function lembreteSync(o) {
+  const pr = PropertiesService.getScriptProperties(), k = "lem_" + o.id;
+  const stamp = [o.data, o.hora, o.titulo, o.nota].join("~"), old = pr.getProperty(k);
+  if (old && old.split("|").slice(1).join("|") === stamp) return;
+  lembreteApagar(o.id);
+  if (!o.data) return;
+  const ini = new Date(o.data + "T" + (o.hora || "09:00") + ":00-03:00");
+  const ev = CalendarApp.getDefaultCalendar().createEvent(o.titulo || "Lembrete", ini, new Date(ini.getTime() + 1800000), { description: "Celeste › Lembretes" + (o.nota ? "\n" + o.nota : "") });
+  ev.removeAllReminders(); ev.addPopupReminder(0);
+  pr.setProperty(k, ev.getId() + "|" + stamp);
+}
+function lembreteApagar(id) {
+  const pr = PropertiesService.getScriptProperties(), k = "lem_" + id, old = pr.getProperty(k);
+  if (!old) return;
+  try { CalendarApp.getDefaultCalendar().getEventById(old.split("|")[0]).deleteEvent(); } catch (e) {}
+  pr.deleteProperty(k);
 }
