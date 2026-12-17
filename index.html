@@ -1022,7 +1022,7 @@ function rotView(){const hj=today();if(!RT.dia)RT.dia=hj;const d=RT.dia,dt=pd(d)
   const E=r.emo||[];
   html+=rotBloco('emo','Emoções','#e8b04a',E.length?E.length+' marcadas':'',`<p class="note" style="margin:0 0 4px">Marque tudo que você sentiu hoje.</p>`+ROT_EMO.map(([c,n,l])=>`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 0">${n}</p><div style="${ROT_WRAP}">${l.map(e=>{const on=E.includes(e);return`<button type="button" data-remo="${e}" style="padding:7px 12px;border-radius:999px;font-size:14px;min-height:0;border:1.5px solid ${on?c:'var(--line)'};background:${on?c:'transparent'};color:${on?'#1c130c':'var(--ink)'};font-weight:${on?600:400}">${e}</button>`}).join('')}</div>`).join(''));
   const C=r.comida||{},nRef=ROT_REF.filter(([k])=>C[k]).length;
-  html+=rotBloco('com','Alimentação','#7fae6a',nRef?nRef+'/'+ROT_REF.length:'',ROT_REF.map(([k,n])=>`<label style="margin:8px 0 0">${n}<textarea rows="2" data-rcom="${k}" placeholder="o que você comeu…">${esc(C[k]||'')}</textarea></label>`).join(''));
+  html+=rotBloco('com','Alimentação','#7fae6a',[nRef?nRef+'/'+ROT_REF.length:'',r.alcool&&r.alcool.bebi?'álcool ≈'+padFmt(rotDoses(r.alcool)):''].filter(Boolean).join(' · '),ROT_REF.map(([k,n])=>`<label style="margin:8px 0 0">${n}<textarea rows="2" data-rcom="${k}" placeholder="o que você comeu…">${esc(C[k]||'')}</textarea></label>`).join('')+rotAcuHtml(r)+rotAlcHtml(r));
   return header('rotina')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div>
   <div class="calh" style="margin-top:10px"><button type="button" data-rd="-1" aria-label="Dia anterior">‹</button><b style="flex:1;text-align:center;font-size:20px">${nomeDia}<small style="display:block;font-size:13px;font-weight:400;color:var(--mut)">${br(d)} · vai salvando sozinho</small></b><button type="button" data-rd="1" aria-label="Próximo dia" ${d>=hj?'disabled':''}>›</button></div>
   ${html}${rotHist()}</main>`}
@@ -1068,7 +1068,9 @@ function rotHist(){const hj=today(),N=28,ini=rotMais(hj,-(N-1)),dias=Array.from(
   h+=linha('ciclo','Menstruação',dias.map(d=>{const r=rotDe(d),c=r&&r.ciclo;return cel(d,c?'#c2405a':vazio,c?(c==='leve'?.45:c==='media'?.75:1):.5,br(d))}).join(''));
   h+=linha('emo','Emoções',dias.map(d=>{const E=(rotDe(d)||{}).emo||[];if(!E.length)return cel(d,vazio,.5,br(d));const cont=ROT_EMO.map(([c,n,l])=>[c,E.filter(e=>l.includes(e)).length]).sort((a,b)=>b[1]-a[1]);return cel(d,cont[0][0],Math.min(1,.35+E.length*.12),br(d)+' · '+E.join(', '))}).join(''));
   h+=linha('com','Alimentação',dias.map(d=>{const C=(rotDe(d)||{}).comida||{},n=ROT_REF.filter(([k])=>C[k]).length;return cel(d,n?'#7fae6a':vazio,n?.25+.75*n/ROT_REF.length:.5,br(d))}).join(''));
-  return`<div class="sec" style="margin-top:22px"><h3>Últimas 4 semanas</h3><p class="note" style="margin:0 0 4px">Quanto mais forte a cor, mais coisa feita no dia. Toque num quadradinho pra abrir o dia, ou no nome do bloco pra ver item por item.</p>${h}<button type="button" class="pri" data-go="padroes" style="width:100%;margin-top:14px">Ver padrões: sono, ciclo, emoções e energia</button></div>`}
+  h+=linha('acu','Açúcar',dias.map(d=>{const v=(rotDe(d)||{}).acucar;return v==null?cel(d,vazio,.5,br(d)):cel(d,'#e58fb0',v?.3+v*.23:.15,br(d)+' · '+ROT_ACU[v][1])}).join(''));
+  h+=linha('alc','Álcool',dias.map(d=>{const a=(rotDe(d)||{}).alcool;if(!a||a.bebi==null)return cel(d,vazio,.5,br(d));const z=rotDoses(a);return a.bebi?cel(d,'#b98bd6',Math.min(1,.3+z*.15),br(d)+' · ≈'+padFmt(z)+' doses'):cel(d,'#b98bd6',.12,br(d)+' · não bebi')}).join(''));
+  return`<div class="sec" style="margin-top:22px"><h3>Últimas 4 semanas</h3><p class="note" style="margin:0 0 4px">Quanto mais forte a cor, mais coisa feita no dia. Toque num quadradinho pra abrir o dia, ou no nome do bloco pra ver item por item.</p>${h}<button type="button" class="pri" data-go="padroes" style="width:100%;margin-top:14px">Ver padrões: sono, ciclo, emoções, energia, álcool e açúcar</button></div>`}
 function rotRender(){if(route().v!=='rot')return;const s=window.scrollY;app.innerHTML=rotView();rotBind();window.scrollTo(0,s)}
 function rotBind(){const d=RT.dia;
   app.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const n=rotMais(RT.dia,+b.dataset.rd);if(n<=today()){RT.dia=n;rotRender()}});
@@ -1080,12 +1082,29 @@ function rotBind(){const d=RT.dia;
   app.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>{const r=rotReg(d),v=+b.dataset.ren;r.energia=r.energia===v?0:v;rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-rcic]').forEach(b=>b.onclick=()=>{const r=rotReg(d);r.ciclo=b.dataset.rcic;rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-rcampo]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r[i.dataset.rcampo]=i.value;rotRender();rotGuarda(r)});
-  app.querySelectorAll('[data-rcom]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r.comida=r.comida||{};r.comida[i.dataset.rcom]=i.value.trim();rotGuarda(r)});
+  app.querySelectorAll('[data-rcom]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r.comida=r.comida||{};r.comida[i.dataset.rcom]=i.value.trim();rotGuarda(r);rotRender()});
+  app.querySelectorAll('[data-racu]').forEach(b=>b.onclick=()=>{const r=rotReg(d),v=+b.dataset.racu;r.acucar=r.acucar===v?null:v;rotRender();rotGuarda(r)});
+  app.querySelectorAll('[data-rbebi]').forEach(b=>b.onclick=()=>{const r=rotReg(d);r.alcool=r.alcool||{itens:{}};r.alcool.bebi=b.dataset.rbebi==='true';rotRender();rotGuarda(r)});
+  app.querySelectorAll('[data-ralc]').forEach(b=>b.onclick=()=>{const r=rotReg(d);r.alcool=r.alcool||{bebi:true,itens:{}};r.alcool.itens=r.alcool.itens||{};const k=b.dataset.ralc;r.alcool.itens[k]=Math.max(0,(r.alcool.itens[k]||0)+ +b.dataset.q);rotRender();rotGuarda(r)});
   app.querySelectorAll('[data-rsonho]').forEach(i=>i.onchange=()=>{const r=rotReg(d);r.sonho=r.sonho||{};r.sonho.texto=i.value.trim();rotGuarda(r)});
   const g=document.getElementById('rsgravar');if(g)g.onclick=rotGravar;
   const p=document.getElementById('rsparar');if(p)p.onclick=()=>{if(RT.rec&&RT.rec.mr.state!=='inactive')RT.rec.mr.stop()}}
 function abrirRot(){RT.dia=today();app.innerHTML=rotView();rotBind()}
 
+
+/* ---- Alimentação: álcool e açúcar ---- */
+const ROT_ALC=[['cerveja','Cerveja','lata 350 ml',1],['chope','Chope','copo 300 ml',.9],['vinho','Vinho','taça 150 ml',1],['drink','Drink','coquetel',1.5],['destilado','Destilado','dose 40 ml',1],['cachaca','Cachaça','dose 50 ml',1.2],['outro','Outro','copo',1]];
+const ROT_ACU=[[0,'nenhum'],[1,'pouco'],[2,'médio'],[3,'muito']];
+const ROT_DOCE=['doce','bolo','chocolate','açúcar','acucar','sorvete','refrigerante','refri','brigadeiro','pudim','biscoito','bolacha','mel','geleia','torta','bala','pão doce','sobremesa','suco de caixinha','achocolatado','cookie','brownie','beijinho','paçoca','rapadura','goiabada','doce de leite','leite condensado','panetone','croissant','donut','sonho'];
+const rotDoses=a=>a&&a.bebi?ROT_ALC.reduce((s,[k,,,f])=>s+(a.itens&&a.itens[k]||0)*f,0):0;
+function rotDocesAchados(r){const t=sem(Object.values(r.comida||{}).join(' '));return[...new Set(ROT_DOCE.filter(w=>new RegExp('\\b'+sem(w)+'\\b').test(t)))]}
+function rotAlcHtml(r){const a=r.alcool||{},b=a.bebi,dz=rotDoses(a);
+  const op=(v,n)=>{const on=(v===true&&b===true)||(v===false&&b===false);return`<button type="button" data-rbebi="${v}" style="padding:8px 16px;border-radius:999px;font-size:14.5px;min-height:0;border:1.5px solid ${on?'#b98bd6':'var(--line)'};background:${on?'#b98bd6':'transparent'};color:${on?'#1c130c':'var(--ink)'};font-weight:${on?600:400}">${n}</button>`};
+  return`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:14px 0 4px">Álcool ${b?`· <b style="color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px">≈ ${padFmt(dz)} dose${dz>=1.95||dz<0.95?'s':''}</b>`:''}</p><div style="${ROT_WRAP}">${op(false,'não bebi')}${op(true,'bebi')}</div>
+  ${b?ROT_ALC.map(([k,n,u])=>{const q=a.itens&&a.itens[k]||0;return`<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="flex:1;font-size:14.5px;${q?'font-weight:600':''}">${n} <small style="color:var(--mut);font-weight:400">${u}</small></span><button type="button" data-ralc="${k}" data-q="-1" ${q?'':'disabled'} style="width:38px;height:38px;min-height:0;padding:0;border-radius:50%">−</button><b style="width:1.6em;text-align:center">${q}</b><button type="button" data-ralc="${k}" data-q="1" style="width:38px;height:38px;min-height:0;padding:0;border-radius:50%">+</button></div>`}).join('')+'<p class="note" style="margin-top:2px">1 dose ≈ 14 g de álcool (1 lata de cerveja, 1 taça de vinho ou 1 dose de destilado).</p>':''}`}
+function rotAcuHtml(r){const temRef=ROT_REF.some(([k])=>(r.comida||{})[k]);if(!temRef)return`<p class="note" style="margin-top:12px">O medidor de açúcar aparece depois que você cadastrar alguma refeição.</p>`;
+  const ach=rotDocesAchados(r),v=r.acucar;
+  return`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:14px 0 4px">Açúcar no dia</p>${ach.length?`<p class="note" style="margin:0 0 4px">Achei nas refeições: ${ach.join(', ')}</p>`:''}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${ROT_ACU.map(([n,t])=>{const on=v===n;return`<button type="button" data-racu="${n}" style="min-height:46px;padding:4px;border-radius:12px;border:1.5px solid ${on?'#e58fb0':'var(--line)'};background:${on?'#e58fb0':'transparent'};color:${on?'#1c130c':'var(--ink)'};font-weight:${on?700:400}">${t}</button>`}).join('')}</div>`}
 
 /* ---- Padrões: cruza sono, ciclo, emoções e energia (dados da Rotina) ---- */
 const ROT_EN=[[1,'sem energia'],[2,'baixa'],[3,'ok'],[4,'boa'],[5,'alta']];
@@ -1129,6 +1148,16 @@ function padView(){const R=(S.rot||[]).filter(r=>r.data<=today());
   h+=padCard('Energia × o que você fez','Quantas coisas da rotina você fez em cada nível de energia, e o que anda junto com os dias de mais energia.',
     padBarras(pEn,Math.max(1,...pEn.map(x=>x[1]||0)),'#e0782e')+(dif.length?`<p style="font-size:13px;margin:12px 0 4px;color:var(--mut)">Diferença de energia nos dias em que você fez × não fez:</p>`+dif.slice(0,6).map(([n,c,d,q])=>`<div style="display:flex;gap:8px;align-items:center;margin:5px 0"><i style="width:8px;height:8px;border-radius:50%;background:${c};flex:none"></i><span style="flex:1;font-size:13.5px">${n}</span><b style="font-size:13.5px;color:${d>=0?'#7fae6a':'#d9603b'}">${d>=0?'+':''}${padFmt(d)}</b></div>`).join(''):''),
     Math.max(0,PAD_MIN-comEn.length));
+  /* 6. álcool e açúcar */
+  const prox=d=>rotDe(rotMais(d,1));
+  const beb=R.filter(r=>r.alcool&&r.alcool.bebi!=null);const bS=beb.filter(r=>r.alcool.bebi),bN=beb.filter(r=>!r.alcool.bebi);
+  const enProx=rs=>rs.map(r=>prox(r.data)).filter(x=>x&&x.energia).map(x=>x.energia),sonoProx=rs=>rs.map(r=>padHoras(prox(r.data))).filter(x=>x!=null);
+  const acuR=R.filter(r=>r.acucar!=null&&r.energia);
+  h+=padCard('Álcool e açúcar × energia e sono','Como fica o dia seguinte depois de beber, e a energia conforme o açúcar do dia.',
+    `<p style="font-size:13px;color:var(--mut);margin:4px 0">Energia no dia seguinte</p>`+padBarras([['bebi',padMed(enProx(bS)),enProx(bS).length],['não bebi',padMed(enProx(bN)),enProx(bN).length]],5,'#b98bd6')+
+    `<p style="font-size:13px;color:var(--mut);margin:10px 0 4px">Horas de sono na noite depois</p>`+padBarras([['bebi',padMed(sonoProx(bS)),sonoProx(bS).length],['não bebi',padMed(sonoProx(bN)),sonoProx(bN).length]],10,'#8fa6d6')+
+    `<p style="font-size:13px;color:var(--mut);margin:10px 0 4px">Energia conforme o açúcar do dia</p>`+padBarras(ROT_ACU.map(([v,n])=>{const x=acuR.filter(r=>r.acucar===v).map(r=>r.energia);return[n,padMed(x),x.length]}),5,'#e58fb0'),
+    Math.max(0,PAD_MIN-Math.max(beb.length,acuR.length)));
   return header('padrões')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="rotina">‹ Rotina</button></div>
   <h2 style="margin:12px 0 2px">Padrões</h2><p class="note">Cruzamentos com o que você marca na Rotina. Ficam mais confiáveis a cada semana; o número ao lado (ex.: 4d) é quantos dias entraram na conta.</p>${h}</main>`}
 function abrirPad(){app.innerHTML=padView()}
