@@ -151,11 +151,11 @@ const ALQ=[
 ['Resultado',[['status','Situação','sel',['','fermentando','na geladeira','pronto','acabou']],['nota','Nota geral','stars'],['consideracoes','Considerações','area'],['proxima','Pra próxima vez','area']]]];
 const FILTROS=[['','Todas'],['Kombucha','Kombucha'],['Kefir','Kefir'],['Tintura','Tinturas'],['Conserva','Conservas'],['Licor','Licores'],['Molho','Molhos'],['Vinagre','Vinagres']];
 let draft=null,confirmDel=false,FIL='',CAL=null,BUSCA='';
-function route(){if(PUB)return{v:'ervas'};const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h==='financas')return{v:'fin'};if(h==='ervas')return{v:'ervas'};if(h==='casa')return{v:'casa'};if(h==='saude')return{v:'saude'};if(h==='mapa')return{v:'mapa'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo|alq|uso|fax|man|chk)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo'||h==='novo-alq'||h==='novo-uso'||h==='novo-fax'||h==='novo-man'||h==='novo-chk')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
+function route(){if(PUB)return{v:'ervas'};const h=location.hash.slice(1);if(!h)return{v:'home'};if(h==='alquimias')return{v:'alq'};if(h==='projetos')return{v:'proj'};if(h==='numeros')return{v:'num'};if(h==='financas')return{v:'fin'};if(h==='ervas')return{v:'ervas'};if(h==='casa')return{v:'casa'};if(h==='saude')return{v:'saude'};if(h==='mapa')return{v:'mapa'};if(h==='julia')return{v:'julia'};if(h.startsWith('pasta-'))return{v:'pasta',id:h.slice(6)};const m=h.match(/^(pao|queijo|alq|uso|fax|man|chk)-(.+)$/);if(m)return{v:'edit',k:m[1],id:m[2]};if(h==='novo-pao'||h==='novo-queijo'||h==='novo-alq'||h==='novo-uso'||h==='novo-fax'||h==='novo-man'||h==='novo-chk')return{v:'edit',k:h.slice(5),id:null};return{v:'home'}}
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 function header(sub){return`<header class="top"><div class="in">${LOGO}<div><h1>Celeste</h1>${sub?`<p>${esc(sub)}</p>`:''}</div><div class="st" id="st">${esc(status)}</div></div></header>`}
 const PASTAS={casa:'1gf4OipVoDoR2iI2FuiTHY_GR7237pQPz',saude:'11i_Y7QtUOAv-YZ7_Fomsp3ojhCn1nr0u',financas:'1-YYoYvpiiydFmWEeYkNINkA3l1Mpw_Qb',capoeira:'1fLSDMoTZMyYPUT5i7gHh6uaNhMKt3pAX',ervas:'1gMjyVYbdZDNJzb8QWGI_vVqZsCo7U6hZ',docs:'1rPPL7z71gklnebjaCeSw51I01je_4v_-',cv:'1F4zu93kFSAJz68ZPVcY767dAXxGgPgnM',comlh:'1OI6HR0aG-anmMA9oQKjWWmk7b1rci6vM',projetos:'1dJrOyMVOmlVi0twN1E0dfWtc39dReluv',cursos:'1g0J3QXM3IlJ2WFSl1tUiQaOYFrodPtu5'};
-function home(){const T=['Alquimias','Casa','Saúde','Finanças','Listas','Projetos pessoais','Capoeira','Ervas','Docs','Portfólio e CV','COM LH','Cursos'];const G={0:'alquimias',1:'casa',2:'saude',3:'financas',5:'projetos',6:'pasta-'+PASTAS.capoeira,7:'ervas',8:'pasta-'+PASTAS.docs,9:'pasta-'+PASTAS.cv,10:'pasta-'+PASTAS.comlh,11:'pasta-'+PASTAS.cursos};
+function home(){const T=['Alquimias','Casa','Saúde','Finanças','Listas','Projetos pessoais','Capoeira','Ervas','Julia','Portfólio e CV','COM LH','Cursos'];const G={0:'alquimias',1:'casa',2:'saude',3:'financas',5:'projetos',6:'pasta-'+PASTAS.capoeira,7:'ervas',8:'julia',9:'pasta-'+PASTAS.cv,10:'pasta-'+PASTAS.comlh,11:'pasta-'+PASTAS.cursos};
 return header('')+`<main class="wrap"><div class="tiles">${T.map((n,i)=>G[i]?`<button class="tile c${i%5}" data-go="${G[i]}"><h2>${n}</h2></button>`:`<button class="tile off c${i%5}" disabled><h2>${n}</h2></button>`).join('')}</div></main>`}
 function cureCard(q){const d=days(q.curaInicio),t=+q.curaDias||0;let m,pct=0;
 if(d==null)m='Preencha o início da cura';else if(t){pct=Math.min(100,Math.round(d/t*100));const r=t-d;const end=pd(q.curaInicio);end.setDate(end.getDate()+t);m=`${d} de ${t} dias · ${r>0?'falta'+(r===1?'':'m')+' '+r+' dia'+(r===1?'':'s')+' (pronto em '+String(end.getDate()).padStart(2,'0')+'/'+String(end.getMonth()+1).padStart(2,'0')+')':'pronto pra provar'}`}else m=`${d} dia${d===1?'':'s'} em cura`;
@@ -676,8 +676,7 @@ function pastaView(id,d,msg){const raiz=Object.values(PASTAS).includes(id);
   return header('pastas')+`<main class="wrap"><div class="bar">${(()=>{const p=!raiz&&((d&&d.pai)||PH[id]);return`<button class="lnk" data-go="${p?'pasta-'+esc(p):''}">‹ ${p?'Voltar':'Início'}</button>`})()}</div>
   <div class="bar"><h2>${esc(d?d.nome:'…')}</h2>${d?`<a class="lnk" style="color:var(--rosa);font-weight:600" href="${esc(d.url)}" target="_blank" rel="noopener">Abrir no Drive</a>`:''}</div>
   ${msg?`<p class="note">${esc(msg)}</p>`:''}
-  ${id===PASTAS.docs?astCard():''}
-  ${d?`${d.pastas.length?`<div class="tiles" style="margin-top:6px">${d.pastas.map((p,i)=>`<button class="tile c${(i+1)%5}" style="min-height:90px" data-go="pasta-${esc(p.id)}" data-pai="${esc(id)}"><h2 style="font-size:18px">${esc(p.nome)}</h2></button>`).join('')}</div>`:''}
+    ${d?`${d.pastas.length?`<div class="tiles" style="margin-top:6px">${d.pastas.map((p,i)=>`<button class="tile c${(i+1)%5}" style="min-height:90px" data-go="pasta-${esc(p.id)}" data-pai="${esc(id)}"><h2 style="font-size:18px">${esc(p.nome)}</h2></button>`).join('')}</div>`:''}
   <div class="sec">${d.arquivos.length?d.arquivos.map(a=>`<a class="row" style="text-decoration:none;color:inherit" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="d">${new Date(a.data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})}</span><span class="t">${esc(a.nome)}</span><span class="pill">${ICO(a.tipo)}</span></a>`).join(''):(d.pastas.length?'':'<p class="empty">Pasta vazia por enquanto. Arraste arquivos pra ela no Drive e eles aparecem aqui.</p>')}</div>`:''}</main>`}
 async function abrirPasta(id){app.innerHTML=pastaView(id,PC[id],PC[id]?'':'Abrindo a pasta…');
   try{const d=await api('pasta',{id});d.pai=(PC[id]&&PC[id].pai)||PH[id]||'';PC[id]=d;if(route().id===id)app.innerHTML=pastaView(id,d,'')}
@@ -804,8 +803,122 @@ async function abrirSaude(){if(!SA.d){try{const c=JSON.parse(localStorage.getIte
   api('saude').then(d=>{SA.x=d;SA.xmsg='';try{localStorage.setItem('cel_saude',JSON.stringify(d))}catch(e){}saudeRender()}).catch(e=>{if(!SA.x){SA.xmsg=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra mostrar exames e médicos.':'Não consegui abrir exames e médicos: '+e.message;saudeRender()}});
   api('pasta',{id:PASTAS.saude}).then(d=>{SA.docs=d;PC[PASTAS.saude]=d;saudeRender()}).catch(()=>{SA.docs={arquivos:[]};saudeRender()})}
 /* ---- telas ---- */
+/* ---- Mapa astral da Julia: mapa natal + trânsitos do mês (posições calculadas com Swiss Ephemeris, a cada 3 dias, 2026–2035) ---- */
+const AST_PASTA='1kDqz079azzG5wmkh8oEUMEx1N6V5R_pF';
+const VS='\uFE0E';
+const SIGNOS=[['Áries','♈'],['Touro','♉'],['Gêmeos','♊'],['Câncer','♋'],['Leão','♌'],['Virgem','♍'],['Libra','♎'],['Escorpião','♏'],['Sagitário','♐'],['Capricórnio','♑'],['Aquário','♒'],['Peixes','♓']];
+const ELEM=['fogo','terra','ar','agua'];
+/* natal: [chave, nome, glifo, grau absoluto, casa, palavras-chave, artigo] */
+const NATAL=[
+['sol','Sol','☉',108.63,8,'identidade e vitalidade','o Sol'],
+['lua','Lua','☽',4.43,5,'emoções, corpo e casa','a Lua'],
+['mer','Mercúrio','☿',87.8,7,'mente e comunicação','Mercúrio'],
+['ven','Vênus','♀',94.55,8,'afeto, prazer e dinheiro','Vênus'],
+['mar','Marte','♂',120.23,9,'ação e desejo','Marte'],
+['jup','Júpiter','♃',125.93,9,'fé e crescimento','Júpiter'],
+['sat','Saturno','♄',224.55,12,'estrutura e medos','Saturno'],
+['ura','Urano','♅',117.38,9,'originalidade e liberdade','Urano'],
+['net','Netuno','♆',205.47,11,'sonhos e espiritualidade','Netuno'],
+['plu','Plutão','♇',145.27,10,'poder pessoal','Plutão'],
+['qui','Quíron','⚷',253.68,1,'feridas e cura','Quíron'],
+['asc','Ascendente','AC',249.58,1,'corpo e jeito de chegar','o Ascendente'],
+['mc','Meio do Céu','MC',145.9,10,'carreira e imagem pública','o Meio do Céu'],
+['dc','Descendente','DC',69.58,7,'parcerias e relações','o Descendente'],
+['fc','Fundo do Céu','FC',325.9,4,'lar e raízes','o Fundo do Céu']];
+const CUSPS=[249.58,274.73,299.02,325.9,357.85,34.1,69.58,94.73,119.02,145.9,177.85,214.1];
+const CASA_KW=['','eu, corpo e presença','dinheiro e recursos','estudos, irmãos e trocas','lar, família e raízes','prazer, criação e romance','rotina, trabalho e saúde','parcerias e relações','intimidade, crises e heranças','viagens, saberes e fé','carreira e imagem pública','amigos e coletivos','inconsciente e recolhimento'];
+/* trânsitos: chave → [nome, glifo, palavras, órbita] */
+const TR={jup:['Júpiter','♃','Expansão, sorte e confiança',2.5,1],sat:['Saturno','♄','Estrutura, limites e maturidade',2.5,1],ura:['Urano','♅','Mudanças súbitas e liberdade',2.5,1],net:['Netuno','♆','Sensibilidade, inspiração e névoa',2.5,1],plu:['Plutão','♇','Uma transformação profunda',2.5,0],no:['Nodo Norte','☊','A sua direção de crescimento',2,0],mar:['Marte','♂','Energia, pressa e coragem',1.5,1]};
+const ASP=[[0,'conjunção','☌','em conjunção com',['se funde com','se fundem com']],[60,'sextil','⚹','em sextil com',['abre portas para','abrem portas para']],[90,'quadratura','□','em quadratura com',['tensiona','tensionam']],[120,'trígono','△','em trígono com',['favorece','favorecem']],[180,'oposição','☍','em oposição a',['confronta','confrontam']]];
+const AST={m:null};const NOME_SOL=()=>'☉'+VS+' Câncer · ☽'+VS+' Áries · AC Sagitário';
+const sgn=g=>{g=((g%360)+360)%360;const s=Math.floor(g/30),d=g-s*30;return{s,d:Math.floor(d),mi:Math.round((d%1)*60)}};
+const gStr=g=>{const x=sgn(g);return x.d+'°'+String(x.mi===60?59:x.mi).padStart(2,'0')+"' "+SIGNOS[x.s][0]};
+const casaDe=g=>{g=((g%360)+360)%360;for(let i=0;i<12;i++){const a=CUSPS[i],b=CUSPS[(i+1)%12];if(a<b?g>=a&&g<b:g>=a||g<b)return i+1}return 1};
+const sep=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d};
+const ephIdx=k=>EPH_P.indexOf(k)+1;
+const posIn=(row,k)=>{const v=row[ephIdx(k)];return{g:Math.abs(v),r:v<0&&k!=='no'}};
+const dBr=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const mesAno=s=>MESES[+s.slice(5,7)-1].slice(0,3)+'/'+s.slice(2,4);
+function astAspectos(y,m){const ini=ymd(y,m,1),fim=ymd(y,m,new Date(y,m+1,0).getDate());
+  const idx=EPH.map((r,i)=>i).filter(i=>EPH[i][0]>=ini&&EPH[i][0]<=fim);if(!idx.length)return[];const out=[];
+  for(const tk of EPH_P){const orbMax=TR[tk][3];
+    for(const n of NATAL){for(const a of ASP){
+      if((n[0]==='dc'||n[0]==='fc')&&a[0]!==0)continue;if((n[0]==='asc'||n[0]==='mc')&&a[0]===180)continue;
+      if(tk==='no'&&a[0]!==0&&a[0]!==180)continue;
+      const orb=i=>Math.abs(sep(posIn(EPH[i],tk).g,n[3])-a[0]);
+      let best=-1;idx.forEach(i=>{if(orb(i)<=orbMax&&(best<0||orb(i)<orb(best)))best=i});if(best<0)continue;
+      let s=best,e=best;while(s>0&&orb(s-1)<=orbMax)s--;while(e<EPH.length-1&&orb(e+1)<=orbMax)e++;
+      const exatos=[];for(let i=s;i<=e;i++){const o=orb(i);if(o<0.6&&(i===s||o<=orb(i-1))&&(i===e||o<orb(i+1)))exatos.push(EPH[i][0])}
+      out.push({tk,n,a,orb:orb(best),ini:EPH[s][0],fim:EPH[e][0],corta:s===0||e===EPH.length-1,exatos,peso:(tk==='mar'?10:0)+orb(best)})}}}
+  return out.sort((a,b)=>a.peso-b.peso)}
+function astRoda(row){const W=340,C=W/2,R1=160,R2=134,R3=106,R4=70;const ang=g=>(180+(g-CUSPS[0]))*Math.PI/180;
+  const pt=(g,r)=>[C+r*Math.cos(ang(g)),C-r*Math.sin(ang(g))];const L=(g,a,b,cl,w)=>{const[x1,y1]=pt(g,a),[x2,y2]=pt(g,b);return`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${cl}" stroke-width="${w}"/>`};
+  const T=(g,r,t,cl,sz,wt)=>{const[x,y]=pt(g,r);return`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${cl}" font-size="${sz}" ${wt?'font-weight="700"':''} text-anchor="middle" dominant-baseline="central">${t}</text>`};
+  const spread=(arr,gap)=>{const s=[...arr].sort((a,b)=>a.g-b.g);for(let k=0;k<3;k++)for(let i=1;i<s.length;i++){if(s[i].p-s[i-1].p<gap)s[i].p=s[i-1].p+gap}return s};
+  let o=`<circle cx="${C}" cy="${C}" r="${R1}" fill="none" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${C}" cy="${C}" r="${R2}" fill="none" stroke="var(--ink)" stroke-width="1"/><circle cx="${C}" cy="${C}" r="${R4}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+  const corS=['#d4651c','#8a6a3b','#c9a46a','#1b2a4a'];
+  for(let i=0;i<12;i++){o+=L(i*30,R2,R1,'var(--ink)',.8);o+=T(i*30+15,(R1+R2)/2,SIGNOS[i][1]+VS,corS[i%4],17)}
+  CUSPS.forEach((c,i)=>{const forte=i%3===0;o+=L(c,R4,R2,forte?'var(--ink)':'var(--line)',forte?1.3:.8);o+=T(c+(CUSPS[(i+1)%12]-c+360)%360/2,R4+12,i+1,'var(--mut)',10)});
+  const nat=spread(NATAL.filter(n=>n[2].length<2).map(n=>({g:n[3],p:n[3],n})),10);
+  nat.forEach(x=>{o+=L(x.g,R2,R2-6,'var(--ink)',1);o+=T(x.p,R3+6,x.n[2]+VS,'var(--ink)',19)});
+  NATAL.filter(n=>n[2].length===2).forEach(n=>{o+=T(n[3]+(n[0]==='asc'||n[0]==='dc'?7:-7),R4-13,n[2],'var(--ink)',10,1)});
+  const tr=spread(EPH_P.map(k=>({g:posIn(row,k).g,p:posIn(row,k).g,k})),10);
+  tr.forEach(x=>{o+=L(x.g,R1,R1+5,'var(--rosa)',2);o+=T(x.p,R1+16,TR[x.k][1]+VS,'var(--rosa)',19,1)});
+  return`<svg viewBox="-30 -30 ${W+60} ${W+60}" style="width:100%;max-width:420px;display:block;margin:0 auto" role="img" aria-label="Mandala do mapa natal com os trânsitos do mês em laranja do lado de fora">${o}</svg>`}
+function astView(){const hj=new Date();if(!AST.m)AST.m={y:hj.getFullYear(),m:hj.getMonth()};const{y,m}=AST.m;
+  const alvo=(y===hj.getFullYear()&&m===hj.getMonth())?today():ymd(y,m,15);
+  let row=EPH[0];for(const r of EPH){if(r[0]<=alvo)row=r;else break}
+  const asp=astAspectos(y,m);const lentos=asp.filter(x=>x.tk!=='mar'),rapidos=asp.filter(x=>x.tk==='mar');
+  const minY=+EPH[0][0].slice(0,4),maxY=+EPH[EPH.length-1][0].slice(0,4)-1;
+  const card=x=>{const t=TR[x.tk],per=x.ini===x.fim?'por volta de '+dBr(x.ini):x.ini.slice(0,7)===x.fim.slice(0,7)?dBr(x.ini)+' a '+dBr(x.fim):mesAno(x.ini)+' a '+mesAno(x.fim);if(x.ini===x.fim)x.exatos=[];
+    return`<div class="row" style="align-items:flex-start"><span class="d" style="font-size:22px;width:3.4em;color:var(--rosa);line-height:1.1">${t[1]}${VS}<span style="font-size:15px;color:var(--mut)"> ${x.a[2]}${VS} </span><span style="color:var(--ink);${x.n[2].length>2?'font-size:12px;font-weight:700':''}">${x.n[2]}${x.n[2].length>2?'':VS}</span></span><span class="t"><b>${t[0]} ${x.a[3]} ${esc(x.n[6])}</b><small style="white-space:normal">${t[2]} ${x.a[4][t[4]]} ${x.n[5]}.</small><small style="white-space:normal">${per}${x.corta?' (ou além)':''}${x.exatos.length?' · exato em '+x.exatos.map(dBr).join(', '):''}</small></span></div>`};
+  return header('mapa astral')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="julia">‹ Julia</button><span style="margin-left:auto"></span><button class="lnk" data-go="pasta-${AST_PASTA}" data-pai="${PASTAS.docs}">Arquivos</button></div>
+  <div class="bar" style="margin-top:4px"><h2>Mapa astral</h2></div>
+  <div class="calh" style="margin-top:6px"><button type="button" data-am="-1" aria-label="Mês anterior" ${y===minY&&m===0?'disabled':''}>‹</button><b style="flex:1;text-align:center;font-size:18px">${MESES[m]} ${y}</b><button type="button" data-am="1" aria-label="Próximo mês" ${y===maxY&&m===11?'disabled':''}>›</button></div>
+  <div class="sec" style="margin-top:10px">${astRoda(row)}<p class="note" style="text-align:center">Dentro: seu mapa natal. Fora, em laranja: onde os planetas estão ${alvo===today()?'hoje':'em '+dBr(alvo)}.</p></div>
+  <div class="sec"><h3>Trânsitos de ${MESES[m]}</h3>${lentos.length?lentos.map(card).join(''):'<p class="empty">Nenhum trânsito lento forte neste mês.</p>'}</div>
+  ${rapidos.length?`<div class="sec"><h3>Marte de passagem</h3>${rapidos.map(card).join('')}</div>`:''}
+  <div class="sec"><h3>Onde estão os planetas</h3>${EPH_P.map(k=>{const p=posIn(row,k),c=casaDe(p.g);return`<div class="row"><span class="d" style="font-size:22px;width:2.2em;color:var(--rosa)">${TR[k][1]}${VS}</span><span class="t">${TR[k][0]} em ${gStr(p.g)}${p.r?' · retrógrado':''}<small>na sua casa ${c} · ${CASA_KW[c]}</small></span></div>`}).join('')}</div>
+  <div class="sec"><h3>Seu mapa natal</h3>${NATAL.map(n=>`<div class="row"><span class="d" style="width:2.2em;color:var(--ink);font-size:${n[2].length>1?13:22}px;font-weight:${n[2].length>1?700:400}">${n[2]}${n[2].length>1?'':VS}</span><span class="t">${n[1]} em ${gStr(n[3])}<small>casa ${n[4]} · ${n[5]}</small></span></div>`).join('')}</div></main>`}
+function astBind(){app.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{AST.m.m+=+b.dataset.am;if(AST.m.m<0){AST.m.m=11;AST.m.y--}if(AST.m.m>11){AST.m.m=0;AST.m.y++}const y=window.scrollY;app.innerHTML=astView();astBind();window.scrollTo(0,y)})}
+function astCard(){const hj=new Date(),a=astAspectos(hj.getFullYear(),hj.getMonth()).filter(x=>x.tk!=='mar').slice(0,3);
+  return`<button class="tile c4" style="min-height:0;width:100%;display:block;margin-top:10px" data-go="mapa"><h2 style="font-size:22px">Mapa astral</h2><p style="font-size:13px;margin-top:6px;opacity:.9;line-height:1.5">${a.length?'Em '+MESES[hj.getMonth()]+': '+a.map(x=>TR[x.tk][0]+' '+x.a[2]+VS+' '+x.n[1]).join(' · '):'Trânsitos do mês'}</p></button>`}
+
+/* ---- Julia: documentos com cara de app, PDFs pra enviar e mapa astral ---- */
+const JU={aba:'docs',d:null,subs:{},pdf:{},msg:''};
+const juNome=n=>String(n||'').replace(/\.(pdf|jpe?g|png|heic|docx?)$/i,'').replace(/\s*-\s*Julha Gameiro/ig,'').replace(/^(c[óo]pia( de)?)\s+/i,'').replace(/\s+(julha|julia)\b/ig,'').replace(/^certidao/i,'Certidão').replace(/-(\d{5,})$/,' nº $1').replace(/^documento$/i,'Documento').trim();
+const juCat=(n,t)=>{const x=sem(n);return /identidade|\brg\b/.test(x)?'RG':/certid/.test(x)?'Certidão':/diploma|historico/.test(x)?'Diploma':/\bcpf\b/.test(x)?'CPF':/\bcnh\b|habilita/.test(x)?'CNH':/passaporte/.test(x)?'Passaporte':/titulo/.test(x)?'Título':/resid|endereco/.test(x)?'Endereço':/vacina/.test(x)?'Vacinas':/documento/.test(x)?'Documento':ICO(t)};
+function juGrupos(){if(!JU.d)return[];const g=[{nome:'Documentos pessoais',arqs:JU.d.arquivos}];
+  JU.d.pastas.filter(p=>p.id!==AST_PASTA).forEach(p=>g.push({nome:p.nome,id:p.id,arqs:JU.subs[p.id]?JU.subs[p.id].arquivos:null}));return g}
+function juTodos(){return juGrupos().flatMap(g=>g.arqs||[])}
+function juView(){const G=juGrupos();const tab=(k,l)=>`<button type="button" data-jab="${k}" class="${JU.aba===k?'on':''}">${l}</button>`;
+  let corpo='';
+  if(!JU.d)corpo=`<p class="empty">${esc(JU.msg||'Carregando…')}</p>`;
+  else if(JU.aba==='docs')corpo=G.map((g,gi)=>`<div class="sec"><h3>${esc(g.nome)}</h3>${g.arqs==null?'<p class="empty">Carregando…</p>':g.arqs.length?`<div class="tiles">${g.arqs.map((a,i)=>`<a class="tile c${(i+gi*2)%5}" style="min-height:104px;flex-direction:column;align-items:flex-start;justify-content:space-between;text-decoration:none" href="${esc(a.url)}" target="_blank" rel="noopener"><span style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.8">${esc(juCat(a.nome,a.tipo))}</span><h2 style="font-size:17px;line-height:1.25">${esc(juNome(a.nome))}</h2></a>`).join('')}</div>`:'<p class="empty">Nada aqui ainda.</p>'}</div>`).join('');
+  else corpo=`<p class="note">Cada documento vira PDF. Toque em Enviar e escolha WhatsApp, e-mail, Instagram, AirDrop…</p>${G.map(g=>`<div class="sec"><h3>${esc(g.nome)}</h3>${g.arqs==null?'<p class="empty">Carregando…</p>':g.arqs.map(a=>{const p=JU.pdf[a.id]||{};return`<div class="row"><span class="d" style="width:auto"><span class="pill">PDF</span></span><span class="t">${esc(juNome(a.nome))}<small>${esc(juCat(a.nome,a.tipo))}${p.st==='erro'?' · '+esc(p.erro):''}</small></span><button type="button" class="pri" data-env="${esc(a.id)}" ${p.st==='ok'?'':'disabled'} style="min-width:96px">${p.st==='ok'?'Enviar':p.st==='erro'?'Erro':'Preparando…'}</button></div>`}).join('')}</div>`).join('')}`;
+  return header('julia')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><button class="lnk" data-go="pasta-${PASTAS.docs}">Arquivos</button></div>
+  <div style="margin:10px 0 4px"><h2 style="font-size:34px">Julia</h2><p class="note" style="font-size:15px;margin-top:2px">${NOME_SOL()}</p></div>
+  <div class="chips">${tab('docs','Documentos')}${tab('pdf','Enviar PDF')}<button type="button" data-go="mapa">Mapa astral ›</button></div>
+  ${corpo}
+  <div class="sec">${astCard()}</div></main>`}
+function juRender(){if(route().v!=='julia')return;const y=window.scrollY;app.innerHTML=juView();juBind();window.scrollTo(0,y)}
+function juBind(){app.querySelectorAll('[data-jab]').forEach(b=>b.onclick=()=>{JU.aba=b.dataset.jab;juRender();if(JU.aba==='pdf')juPrepara()});
+  app.querySelectorAll('[data-env]').forEach(b=>b.onclick=()=>juEnviar(b.dataset.env))}
+async function juPrepara(){for(const a of juTodos()){if(JU.pdf[a.id]&&JU.pdf[a.id].st!=='erro')continue;JU.pdf[a.id]={st:'carregando'};
+  try{const r=await api('pdf',{id:a.id});const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    JU.pdf[a.id]={st:'ok',file:new File([u],(juNome(a.nome)||'documento')+'.pdf',{type:'application/pdf'})}}
+  catch(e){JU.pdf[a.id]={st:'erro',erro:/desconhecida/.test(e.message)?'falta atualizar o Apps Script':e.message}}
+  if(JU.aba==='pdf')juRender()}}
+async function juEnviar(id){const p=JU.pdf[id];if(!p||!p.file)return;
+  if(navigator.canShare&&navigator.canShare({files:[p.file]})){try{await navigator.share({files:[p.file],title:p.file.name})}catch(e){}return}
+  const u=URL.createObjectURL(p.file),a=document.createElement('a');a.href=u;a.download=p.file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function abrirJulia(){app.innerHTML=juView();juBind();
+  try{const d=await api('pasta',{id:PASTAS.docs});JU.d=d;PC[PASTAS.docs]=d;juRender();
+    for(const p of d.pastas.filter(p=>p.id!==AST_PASTA)){try{JU.subs[p.id]=await api('pasta',{id:p.id})}catch(e){JU.subs[p.id]={arquivos:[]}}juRender()}
+    if(JU.aba==='pdf')juPrepara()}
+  catch(e){JU.msg='Não consegui abrir: '+e.message;juRender()}}
 function render(){const r=route();if(r.v!=='edit'){draft=null;confirmDel=false}
-if(r.v==='home')app.innerHTML=home();else if(r.v==='alq'){app.innerHTML=alq();alqBind()}else if(r.v==='casa'){app.innerHTML=casa();casaBind()}else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else if(r.v==='pasta'){abrirPasta(r.id)}else if(r.v==='fin'){abrirFin();return}else if(r.v==='ervas'){abrirErvas();return}else if(r.v==='saude'){abrirSaude();return}else if(r.v==='mapa'){app.innerHTML=astView();astBind()}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
+if(r.v==='home')app.innerHTML=home();else if(r.v==='alq'){app.innerHTML=alq();alqBind()}else if(r.v==='casa'){app.innerHTML=casa();casaBind()}else if(r.v==='proj')app.innerHTML=proj();else if(r.v==='num'){app.innerHTML=numView();numBind()}else if(r.v==='pasta'){abrirPasta(r.id)}else if(r.v==='fin'){abrirFin();return}else if(r.v==='ervas'){abrirErvas();return}else if(r.v==='saude'){abrirSaude();return}else if(r.v==='mapa'){app.innerHTML=astView();astBind()}else if(r.v==='julia'){abrirJulia()}else{const e=edit(r);app.innerHTML=e.html;bindEdit(r,e);rend()}window.scrollTo(0,0)}
 function bindEdit(r,{x,isP,isA,isU,isF,isM,isC,list}){const K=r.k;const volta=()=>{if(isU){EV.aba='uso';EV.sel=null}if(isC)SA.aba='rotina';go(isC?'saude':isF||isM?'casa':isU?'ervas':'alquimias')};const fm=document.getElementById('fm');
 fm.addEventListener('input',rend);
 app.querySelectorAll('[data-stars]').forEach(g=>g.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;x[g.dataset.stars]=+b.dataset.n;g.querySelectorAll('button').forEach(s=>s.classList.toggle('on',+s.dataset.n<=x[g.dataset.stars]))}));

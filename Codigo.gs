@@ -64,6 +64,7 @@ function rodar(tool, i) {
   if (tool === "saude") return saudeDados();
   if (tool === "agenda_sync") return agendaSync();
   if (tool === "exame_novo") return exameNovo(i);
+  if (tool === "pdf") return pdfDe(i);
   throw new Error("Operação desconhecida: " + tool);
 }
 
@@ -444,4 +445,20 @@ function exameNovo(i) {
   const lin = sh.getLastRow() + 1;
   sh.getRange(lin, 1, 1, cab.length).setNumberFormat("@").setValues([cab.map(c => o[c] !== undefined ? o[c] : "")]);
   return { url: f.getUrl() };
+}
+
+// ---- Julia: devolve qualquer documento do Celeste como PDF, pro botão Enviar do app ----
+function pdfDe(i) {
+  let f = DriveApp.getFileById(i.id);
+  if (!dentroDoCeleste(f)) throw new Error("Arquivo fora do Celeste.");
+  if (f.getMimeType() === MimeType.SHORTCUT) f = DriveApp.getFileById(f.getTargetId());
+  const tipo = f.getMimeType(), nome = f.getName().replace(/\.[^.]+$/, "");
+  let pdf;
+  if (tipo === MimeType.PDF) pdf = f.getBlob();
+  else if (/^image\//.test(tipo)) {
+    const b = f.getBlob(), src = "data:" + tipo + ";base64," + Utilities.base64Encode(b.getBytes());
+    const html = '<html><body style="margin:0"><img src="' + src + '" style="width:100%"></body></html>';
+    pdf = Utilities.newBlob(html, "text/html", nome + ".html").getAs(MimeType.PDF);
+  } else pdf = f.getAs(MimeType.PDF);
+  return { nome: nome + ".pdf", b64: Utilities.base64Encode(pdf.getBytes()) };
 }

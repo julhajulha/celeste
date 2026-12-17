@@ -17,7 +17,13 @@
   let fim = false;
   const fechar = toque => {
     if (fim) return; fim = true;
-    if (toque) { ov.remove(); return; }            // um toque: some na hora
+    if (toque) {                                   // um toque: some na hora, sem o toque "vazar" pro menu
+      const engole = e => { e.stopPropagation(); e.preventDefault(); };
+      ['click', 'pointerup', 'mouseup', 'touchend'].forEach(t => document.addEventListener(t, engole, true));
+      ov.style.opacity = '0'; ov.style.transition = 'none';
+      setTimeout(() => { ov.remove(); ['click', 'pointerup', 'mouseup', 'touchend'].forEach(t => document.removeEventListener(t, engole, true)); }, 450);
+      return;
+    }
     ov.style.opacity = '0';
     setTimeout(() => ov.remove(), 800);
   };
