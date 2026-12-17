@@ -952,7 +952,7 @@ function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=
   </main>`}
 
 function caTrSec(){const{y,m}=CA,d=CA.sel;let L=astAspectos(y,m).filter(x=>x.tk!=='mar');
-  if(d)L=L.filter(x=>x.ini<=d&&x.fim>=d);else L=L.filter(x=>x.exatos.some(e=>e.startsWith(caYM(y,m))));
+  if(d)L=L.filter(x=>x.ini<=d&&x.fim>=d);else L=L.filter(x=>x.exatos.some(e=>e.startsWith(caYM(y,m))));const dur=x=>pd(x.fim)-pd(x.ini);L.sort((p,q)=>dur(p)-dur(q)||p.orb-q.orb);
   const row=x=>{const t=TR[x.tk],ex=x.exatos.filter(e=>d?true:e.startsWith(caYM(y,m)));const hoje=d&&x.exatos.includes(d);
     const per=x.ini===x.fim?'por volta de '+dBr(x.ini):mesAno(x.ini)+' a '+mesAno(x.fim);
     return`<div class="row" style="align-items:flex-start"><span class="d" style="width:3.4em;font-size:20px;color:#a8844a;line-height:1.1">${t[1]}${VS}<span style="font-size:14px;color:var(--mut)"> ${x.a[2]}${VS} </span><span style="color:var(--ink);${x.n[2].length>1?'font-size:12px;font-weight:700':''}">${x.n[2]}${x.n[2].length>1?'':VS}</span></span><span class="t"><b>${t[0]} ${x.a[3]} ${esc(x.n[6])}</b>${hoje?' <span class="pill">exato hoje</span>':''}<small style="white-space:normal">${t[2]} ${x.a[4][t[4]]} ${x.n[5]}.</small><small style="white-space:normal">${per}${ex.length?' · exato em '+ex.map(dBr).join(', '):''}</small></span></div>`};
