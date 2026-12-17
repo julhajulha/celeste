@@ -7,7 +7,8 @@ const SORTEADOR_ID = "1DqxTQzoF6-YOa27nDKd2kVdISjKopLyntFxnbbjBb70";
 const FONTES = {
   s100: "SORTEIOS!B2:C",
   s60: "'SORTEIOS 60'!B2:C",
-  loto: "'LOTOMANIA DADOS'!C2:C"
+  loto: "'LOTOMANIA DADOS'!C2:C",
+  mega: "'MEGA DADOS'!B2:C"
 };
 
 function doGet() {
@@ -23,6 +24,7 @@ function doGet() {
 function instalarGatilho() {
   const fs = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
   if (fs.indexOf("lotoAtualizar") < 0) ScriptApp.newTrigger("lotoAtualizar").timeBased().everyDays(1).atHour(22).create();
+  if (fs.indexOf("megaAtualizar") < 0) ScriptApp.newTrigger("megaAtualizar").timeBased().everyDays(1).atHour(22).create();
   if (fs.indexOf("sortearDiario") < 0) ScriptApp.newTrigger("sortearDiario").timeBased().everyDays(1).atHour(9).nearMinute(0).create();
 }
 
@@ -56,6 +58,7 @@ function rodar(tool, i) {
   if (tool === "sorteios") return sorteios(i);
   if (tool === "sortear") return sortear(i);
   if (tool === "loto_atualizar") return lotoAtualizar();
+  if (tool === "mega_atualizar") { instalarGatilho(); return megaAtualizar(); }
   if (tool === "pasta") return pasta(i);
   if (tool === "fin_dados") return finDados();
   if (tool === "fin_lancar") return finLancar(i);
@@ -172,6 +175,27 @@ function escreveSorteio(sh, qtd, min, max) {
 }
 
 // ---- Lotomania: busca os concursos que ainda não estão na planilha ----
+// ---- Mega-Sena: mesma coisa, na aba MEGA DADOS (concurso, data, 6 dezenas) ----
+function megaAtualizar() {
+  const sh = SpreadsheetApp.openById(SORTEADOR_ID).getSheetByName("MEGA DADOS");
+  const col = sh.getRange("A:A").getValues();
+  let ult = col.length;
+  while (ult > 1 && String(col[ult - 1][0]).trim() === "") ult--;
+  let n = +col[ult - 1][0] || 0;
+  const novos = [];
+  for (let tent = 0; tent < 40; tent++) {
+    const r = buscaConcurso(n + 1, "megasena", 6);
+    if (!r) break;
+    n = r.numero;
+    novos.push(r);
+  }
+  if (!novos.length) return { novos: 0, ultimo: n };
+  const lin = ult + 1;
+  if (lin + novos.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), novos.length + 100);
+  sh.getRange(lin, 1, novos.length, 3).setValues(novos.map(r => [r.numero, r.data, r.dezenas.join(" ")]));
+  return { novos: novos.length, ultimo: n };
+}
+
 function lotoAtualizar() {
   const sh = SpreadsheetApp.openById(SORTEADOR_ID).getSheetByName("LOTOMANIA DADOS");
   const col = sh.getRange("A:A").getValues();
@@ -193,10 +217,11 @@ function lotoAtualizar() {
   return { novos: novos.length, ultimo: n };
 }
 
-function buscaConcurso(num) {
+function buscaConcurso(num, jogo, qtd) {
+  jogo = jogo || "lotomania"; qtd = qtd || 20;
   const fontes = [
-    "https://servicebus2.caixa.gov.br/portaldeloterias/api/lotomania/" + num,
-    "https://loteriascaixa-api.herokuapp.com/api/lotomania/" + num
+    "https://servicebus2.caixa.gov.br/portaldeloterias/api/" + jogo + "/" + num,
+    "https://loteriascaixa-api.herokuapp.com/api/" + jogo + "/" + num
   ];
   for (const url of fontes) {
     try {
@@ -206,7 +231,7 @@ function buscaConcurso(num) {
       const numero = +(j.numero || j.concurso);
       const dz = j.listaDezenas || j.dezenas;
       const dt = j.dataApuracao || j.data;
-      if (numero !== num || !dz || dz.length !== 20 || !dt) continue;
+      if (numero !== num || !dz || dz.length !== qtd || !dt) continue;
       const p = String(dt).split("/");
       return { numero, data: new Date(+p[2], +p[1] - 1, +p[0]), dezenas: dz.map(Number).sort((a, b) => a - b) };
     } catch (e) {}
