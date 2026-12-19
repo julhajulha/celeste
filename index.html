@@ -494,7 +494,7 @@ function n2ImgDados(){const s=NS[N.src],L=[];for(let k=s.lo;k<=s.hi;k++){const v
   return{top:t.map(x=>x[0]),cnt:{},titulo:'50 subindo mais forte',sub:`${N.src==='loto'?'Verdadeira Mania':'Mania Nossa'} · ${n} ${nConc()?'concursos':'sorteios'}${dt?' · '+dt:''}`,ord:'Do que sobe mais forte pro mais fraco',lab:k=>`${m[k].d>0?'+':''}${nFmt(m[k].d)}x`}}
 // ================= LISTAS =================
 // Itens que a Julia pediu pelo chat: entram uma vez só (se ela tirar depois, não voltam)
-const LIS_ADD=[['lis-quero','Jarra medidora de vidro com alça']];
+const LIS_ADD=[['lis-quero','Jarra medidora de vidro com alça'],['lis-quero','Ar-condicionado']];
 function lisSemente(){if(!S.lis.some(l=>l.id==='lis-quero')){const o={id:'lis-quero',nome:'Coisas que eu quero',data:today(),itens:[{t:'Carro',ok:false}]};S.lis.unshift(o);salvar(o,'lis')}
  for(const[id,t]of LIS_ADD){const l=S.lis.find(x=>x.id===id);if(!l)continue;l.feitos=l.feitos||[];if(l.feitos.includes(t))continue;l.feitos.push(t);l.itens=l.itens||[];if(!l.itens.some(i=>i.t===t))l.itens.push({t,ok:false});salvar(l,'lis')}}
 function lisRender(){lisSemente();const L=S.lis;
