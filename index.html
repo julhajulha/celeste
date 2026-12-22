@@ -1169,6 +1169,27 @@ async function abrirJulia(){app.innerHTML=juView();juBind();
     if(JU.aba==='pdf')juPrepara()}
   catch(e){JU.msg='Não consegui abrir: '+e.message;juRender()}}
 
+/* ---- Lua: instante das 4 fases (Meeus, cap. 49) e desenho como se vê no hemisfério sul ---- */
+const LUA_N=['Lua nova','Lua crescente','Lua cheia','Lua minguante'];
+const luaMemo={};
+function luaInst(j){if(luaMemo[j])return luaMemo[j];const k=j/4,q=((j%4)+4)%4,T=k/1236.85,E=1-.002516*T-.0000074*T*T,R=Math.PI/180,s=x=>Math.sin(x*R),c=x=>Math.cos(x*R);
+  const M=2.5534+29.1053567*k,A=201.5643+385.81693528*k+.0107582*T*T,F=160.7108+390.67050284*k-.0016118*T*T,O=124.7746-1.56375588*k;let J=2451550.09766+29.530588861*k+.00015437*T*T;
+  if(q%2===0){const n=q===0;J+=(n?-.4072:-.40614)*s(A)+(n?.17241:.17302)*E*s(M)+(n?.01608:.01614)*s(2*A)+(n?.01039:.01043)*s(2*F)+(n?.00739:.00734)*E*s(A-M)-(n?.00514:.00515)*E*s(A+M)+(n?.00208:.00209)*E*E*s(2*M)-.00111*s(A-2*F)-.00057*s(A+2*F)+.00056*E*s(2*A+M)-.00042*s(3*A)+.00042*E*s(M+2*F)+.00038*E*s(M-2*F)-.00024*E*s(2*A-M)-.00017*s(O)}
+  else{const W=.00306-.00038*E*c(M)+.00026*c(A)-.00002*c(A-M)+.00002*c(A+M)+.00002*c(2*F);J+=-.62801*s(A)+.17172*E*s(M)-.01183*E*s(A+M)+.00862*s(2*A)+.00804*s(2*F)+.00454*E*s(A-M)+.00204*E*E*s(2*M)-.0018*s(A-2*F)-.0007*s(A+2*F)-.0004*s(3*A)-.00034*E*s(2*A-M)+.00032*E*s(M+2*F)+.00032*E*s(M-2*F)-.00028*E*E*s(A+2*M)+.00027*E*s(2*A+M)-.00017*s(O)+(q===1?W:-W)}
+  return luaMemo[j]=(J-2440587.5)*864e5-69e3}
+function luaEm(t){let j=Math.floor((t/864e5+2440587.5-2451550.1)/29.530588861*4)-1;while(luaInst(j+1)<=t)j++;const a=luaInst(j),b=luaInst(j+1),q=((j%4)+4)%4,ang=(q+(t-a)/(b-a))*90;return{j,q,ang,luz:Math.round((1-Math.cos(ang*Math.PI/180))*50),prox:b}}
+const luaYmd=t=>{const x=new Date(t);return ymd(x.getFullYear(),x.getMonth(),x.getDate())};
+const luaHora=t=>{const x=new Date(t);return x.getHours()+'h'+String(x.getMinutes()).padStart(2,'0')};
+/* fase exata que cai no dia, se houver */
+function luaExata(d){const t0=pd(d).getTime(),l=luaEm(t0-1);return luaYmd(l.prox)===d?{q:(l.q+1)%4,t:l.prox}:null}
+function luaSvg(ang,px){const a=((ang%360)+360)%360,cr=a<=180,co=Math.cos(a*Math.PI/180),rx=Math.abs(co)*10;return`<svg viewBox="-11 -11 22 22" width="${px}" height="${px}" aria-hidden="true" style="flex:none;display:block"><circle r="10" fill="#33456b" stroke="#c9b98f" stroke-width="1.2"/><path fill="#f6ead0" ${cr?'':'transform="scale(-1,1)"'} d="M0,-10A10,10 0 0 0 0,10A${rx.toFixed(2)},10 0 0 ${co>0?1:0} 0,-10Z"/></svg>`}
+function luaCard(d){const hj=!d||d===today(),ex=d?luaExata(d):luaExata(today()),l=luaEm(hj?Date.now():pd(d).getTime()+432e5),q=ex?ex.q:l.q,pq=ex&&ex.t>=l.prox-1e3?{q:(ex.q+1)%4,t:luaInst(l.j+2)}:{q:(l.q+1)%4,t:l.prox};
+  const nome=hj?LUA_N[l.q]:LUA_N[q],falta=Math.round((pd(luaYmd(l.prox))-pd(hj?today():d))/864e5);const px=hj?{q:(l.q+1)%4,t:l.prox}:pq;
+  const rumo=l.luz<=1||l.luz>=99?'':l.ang<180?' e crescendo':' e diminuindo';
+  return`<div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)">${luaSvg(l.ang,40)}<span style="flex:1;line-height:1.35"><small style="color:var(--mut)">${hj?'Lua agora':'Lua em '+br(d)}</small><b style="display:block;font-size:17px">${nome}</b><small style="color:var(--mut)">${l.luz}% iluminada${rumo}${!hj&&ex?' · exata às '+luaHora(ex.t):''}<br>${LUA_N[px.q].replace('Lua ','').replace(/^./,x=>x.toUpperCase())} ${hj&&falta===0?'hoje':hj&&falta===1?'amanhã':'em '+br(luaYmd(px.t))}, às ${luaHora(px.t)}</small></span></div>`}
+function luaMes(y,m){const L=[],fim=new Date(y,m+1,1).getTime();let l=luaEm(new Date(y,m,1).getTime()-1);for(let j=l.j+1;luaInst(j)<fim;j++)L.push([((j%4)+4)%4,luaInst(j)]);
+  return`<div style="display:flex;justify-content:space-around;gap:4px;margin:12px 0 4px">${L.map(([q,t])=>`<button type="button" data-cad="${luaYmd(t)}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mut)">${luaSvg(q*90,22)}<span>${LUA_N[q].replace('Lua ','')}</span><b style="color:var(--ink);font-size:13px">${br(luaYmd(t))}</b></button>`).join('')}</div>`}
+
 /* ---- Calendário: agendas do Google + lembretes do Celeste + trânsitos astrológicos ---- */
 const CA={y:null,m:null,sel:null,g:{},gmsg:{},fil:{ag:1,lem:1,cic:1,rot:1,tr:1},ed:null,del:false};
 const caYM=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
@@ -1191,7 +1212,7 @@ function caRow(e){const cor=e.tipo==='ag'||e.tipo==='cic'?(e.cor||'var(--navy)')
 function caGrid(E){const{y,m}=CA,ini=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),hj=today();const por={};E.forEach(e=>{(por[e.d]=por[e.d]||new Set()).add(e.ini?'ring':e.tipo==='ag'?(e.cor||'var(--navy)'):e.cor||CA_COR[e.tipo])});
   let g=['D','S','T','Q','Q','S','S'].map(w=>`<span class="wd">${w}</span>`).join('');for(let i=0;i<ini;i++)g+='<span></span>';
   for(let d=1;d<=nd;d++){const k=ymd(y,m,d),c=por[k]?[...por[k]].slice(0,4):[];const vi=caViaDe(k),vs=vi?`background:${k===CA.sel?'':'rgba(95,168,173,.30)'};border-radius:${k===vi.ini?'12px 0 0 12px':k===vi.fim?'0 12px 12px 0':'0'};${k===vi.ini||k===vi.fim?'box-shadow:inset 0 0 0 1.5px '+VIA_COR+';':''}`:'';
-    g+=`<button type="button" data-cad="${k}" class="${k===hj?'hoje':''} ${k===CA.sel?'sel':''}" style="padding-bottom:8px;${vs}">${d}<span style="position:absolute;left:0;right:0;bottom:5px;display:flex;gap:2px;justify-content:center">${c.map(x=>x==='ring'?`<i style="width:5px;height:5px;border-radius:50%;box-sizing:border-box;border:1.5px solid ${k===CA.sel?'#fff':'#c9a46a'}"></i>`:`<i style="width:5px;height:5px;border-radius:50%;background:${k===CA.sel?'#fff':esc(x)}"></i>`).join('')}</span></button>`}
+    g+=`<button type="button" data-cad="${k}" class="${k===hj?'hoje':''} ${k===CA.sel?'sel':''}" style="padding-bottom:8px;${vs}">${d}${(()=>{const x=luaExata(k);return x?`<span title="${LUA_N[x.q]}" style="position:absolute;top:2px;right:2px">${luaSvg(x.q*90,13)}</span>`:''})()}<span style="position:absolute;left:0;right:0;bottom:5px;display:flex;gap:2px;justify-content:center">${c.map(x=>x==='ring'?`<i style="width:5px;height:5px;border-radius:50%;box-sizing:border-box;border:1.5px solid ${k===CA.sel?'#fff':'#c9a46a'}"></i>`:`<i style="width:5px;height:5px;border-radius:50%;background:${k===CA.sel?'#fff':esc(x)}"></i>`).join('')}</span></button>`}
   return`<div class="cg">${g}</div>`}
 function caForm(){const l=CA.ed;return`<div class="sec" id="caform" style="background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px"><h3>${l.id?'Editar lembrete':'Novo lembrete'}</h3>
   <label>O quê<input id="cat" value="${esc(l.titulo||'')}" placeholder="ligar pra Andressa, pagar DAS…"></label>
@@ -1204,11 +1225,12 @@ function caView(){const hj=new Date();if(CA.y==null){CA.y=hj.getFullYear();CA.m=
   const tit=CA.sel?(()=>{const d=pd(CA.sel);return d.getDate()+' de '+MESES[d.getMonth()]})():'Tudo de '+MESES[m];
   return header('calendário')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><button class="lnk" id="cavnovo" style="margin-right:8px">+ Viagem</button><button class="pri" id="canovo">+ Lembrete</button></div>
   ${CA.ed?caForm():''}${CA.ved?caViaForm():''}
+  ${luaCard()}
   <div class="chips" style="margin-top:12px">${chip('ag','Agendas','#9FC6E7')}${chip('lem','Lembretes','var(--rosa)')}${chip('cic','Ciclo','#c2405a')}${chip('rot','Rotina','#9bb58a')}${chip('tr','Trânsitos','#c9a46a')}</div>
-  <div class="cal" style="margin-top:8px"><div class="calh"><button type="button" data-cam="-1" aria-label="Mês anterior">‹</button><b style="flex:1;text-align:center;font-size:18px">${MESES[m]} ${y}</b><button type="button" data-cam="1" aria-label="Próximo mês">›</button></div>${caGrid(E)}
+  <div class="cal" style="margin-top:8px"><div class="calh"><button type="button" data-cam="-1" aria-label="Mês anterior">‹</button><b style="flex:1;text-align:center;font-size:18px">${MESES[m]} ${y}</b><button type="button" data-cam="1" aria-label="Próximo mês">›</button></div>${caGrid(E)}${luaMes(y,m)}
   ${!CA.sel?caViagens().filter(v=>v.fim>=ymd(y,m,1)&&v.ini<=caFim(y,m)).map(v=>`<p class="note" style="margin:8px 0 0"><b style="color:${VIA_COR}">✈ ${esc(v.dest)}</b> · ${br(v.ini)} a ${br(v.fim)}</p>`).join(''):''}
   ${CA.gmsg[caYM(y,m)]?`<p class="note">${esc(CA.gmsg[caYM(y,m)])}</p>`:''}
-  ${(()=>{const v=CA.sel?caViaDe(CA.sel):null;if(!v)return'';const n=Math.round((pd(v.fim)-pd(v.ini))/864e5)+1,i=Math.round((pd(CA.sel)-pd(v.ini))/864e5)+1;return`<button type="button" ${v.x?`data-cvia="${esc(v.id)}"`:''} style="all:unset;display:block;cursor:pointer;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:rgba(95,168,173,.22);border:1.5px solid ${VIA_COR}"><b>✈ ${esc(v.dest)}</b> <small style="color:var(--mut)">· dia ${i} de ${n}</small><br><small style="color:var(--mut)">${br(v.ini)} a ${br(v.fim)}${v.nota?' · '+esc(v.nota):''}${CA.sel===v.ini?' · ida':CA.sel===v.fim?' · volta':''}</small></button>`})()}<div class="dia"><h3>${esc(tit)}${CA.sel?' <button type="button" class="lnk" data-cad="">ver o mês</button>':''}</h3>${lista.length?lista.map(caRow).join(''):'<p class="empty">Nenhum compromisso '+(CA.sel?'nesse dia':'nesse mês')+'.</p>'}</div>${CA.fil.rot?caRotSec():''}${CA.fil.tr?caTrSec():''}</div>
+  ${(()=>{const v=CA.sel?caViaDe(CA.sel):null;if(!v)return'';const n=Math.round((pd(v.fim)-pd(v.ini))/864e5)+1,i=Math.round((pd(CA.sel)-pd(v.ini))/864e5)+1;return`<button type="button" ${v.x?`data-cvia="${esc(v.id)}"`:''} style="all:unset;display:block;cursor:pointer;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:rgba(95,168,173,.22);border:1.5px solid ${VIA_COR}"><b>✈ ${esc(v.dest)}</b> <small style="color:var(--mut)">· dia ${i} de ${n}</small><br><small style="color:var(--mut)">${br(v.ini)} a ${br(v.fim)}${v.nota?' · '+esc(v.nota):''}${CA.sel===v.ini?' · ida':CA.sel===v.fim?' · volta':''}</small></button>`})()}${CA.sel&&CA.sel!==today()?luaCard(CA.sel):''}<div class="dia"><h3>${esc(tit)}${CA.sel?' <button type="button" class="lnk" data-cad="">ver o mês</button>':''}</h3>${lista.length?lista.map(caRow).join(''):'<p class="empty">Nenhum compromisso '+(CA.sel?'nesse dia':'nesse mês')+'.</p>'}</div>${CA.fil.rot?caRotSec():''}${CA.fil.tr?caTrSec():''}</div>
   </main>`}
 
 function caTrSec(){const{y,m}=CA,d=CA.sel;let L=astAspectos(y,m).filter(x=>x.tk!=='mar');
@@ -1275,6 +1297,7 @@ const ROT_BLOCOS=[
  {k:'corpo',n:'Corpo',cor:'#e0782e',grupos:[
    {n:'Movimento',itens:[['aer','Aeróbico'],['for','Fortalecimento'],['alo','Alongamento']]},
    {n:'Cuidados do dia',itens:[['pel','Pele manhã'],['peln','Pele noite'],['jat',"Jato d'água bucal"]]},
+   {n:'Bananeira',raro:1,itens:[['ban','Treinei bananeira']]},
    {n:'De vez em quando',raro:1,itens:[['cab','Cortei cabelo'],['pcab','Pintei cabelo'],['unm','Unhas da mão'],['unp','Unhas do pé'],['dbu','Depilei buço'],['dpe','Depilei perna'],['dax','Depilei axila'],['dvi','Depilei virilha'],['sob','Tirei a sobrancelha']]}]},
  {k:'mente',n:'Mente',cor:'#8fa6d6',grupos:[{n:'',itens:[['med','Meditação'],['ter','Terapia']]}]},
  {k:'prat',n:'Práticas',cor:'#c9a46a',grupos:[{n:'',itens:[['ber','Berimbau'],['cap','Capoeira'],['des','Desenhei'],['pin','Pintei'],['li','Li'],['pla','Plantei'],['coz','Cozinhei'],['tra','Trabalhei'],['dfn','Dolce far niente']]}]}];
@@ -1300,6 +1323,15 @@ function rotChip(k,n,on,cor,extra,late){return`<button type="button" data-rot="$
 const ROT_WRAP='display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px';
 function rotBloco(id,titulo,cor,resumo,corpo){const ab=RT.abre[id]!==false;return`<section style="background:var(--card);border:1px solid var(--line);border-left:5px solid ${cor};border-radius:16px;padding:12px 14px;margin-top:12px"><button type="button" data-rab="${id}" style="all:unset;display:flex;width:100%;align-items:center;cursor:pointer"><b style="font-size:19px;flex:1">${titulo}</b><span style="font-size:13px;color:var(--mut)">${resumo}</span><span style="margin-left:10px;color:var(--mut)">${ab?'▾':'▸'}</span></button>${ab?`<div style="margin-top:6px">${corpo}</div>`:''}</section>`}
 
+/* ---- Rotina › Bananeira: 3 treinos por semana (seg a dom), dias seg/qua/sex/dom ---- */
+const BAN={ini:'2027-01-04',fim:'2027-12-31',meta:3,dias:[1,3,5,0],fases:[
+ ['Base','30 s com o corpo inclinado na parede',3],['Invertida','30 s na parede e sair de lado sem medo',6],['Soltar','3 a 5 s sem apoio',9],['Andar','3 passos, depois 5, depois 10',12]],
+ treino:['Aquecer os punhos por 2 min','20 s de prancha (joelho no chão se precisar)','5 flexões na parede ou na mesa','20 s de cachorro olhando pra baixo','3 subidas curtas de pés na parede']};
+function banSemana(d){const s=rotMais(d,-((pd(d).getDay()+6)%7));let n=0;for(let i=0;i<7;i++)if(rotFez(rotMais(s,i),'ban'))n++;return n}
+function banHtml(d){const n=banSemana(d),bateu=n>=BAN.meta,antes=d<BAN.ini,vale=!antes&&d<=BAN.fim,dia=vale&&BAN.dias.includes(pd(d).getDay()),mes=antes?1:pd(d).getMonth()+1,i=BAN.fases.findIndex(f=>mes<=f[2]),f=BAN.fases[i];
+  const st=antes?'começa em '+br(BAN.ini):bateu?'meta da semana batida ✓':dia&&!rotFez(d,'ban')?'hoje é dia de treino':'';
+  return`<div style="display:flex;align-items:center;gap:5px;margin:4px 0">${Array.from({length:BAN.meta},(_,k)=>`<i style="width:26px;height:8px;border-radius:4px;background:${k<n?'#e0782e':'var(--line)'}"></i>`).join('')}<span style="font-size:13px;color:var(--mut);margin-left:4px">${n}/${BAN.meta} na semana${st?' · '+st:''}</span></div>
+  <details data-ban ${RT.ban?'open':''} style="font-size:14px;margin:4px 0"><summary style="cursor:pointer;color:var(--mut);padding:6px 0">Fase ${i+1}, ${f[0].toLowerCase()} · ver treino</summary><p style="margin:4px 0"><b>Meta:</b> ${f[1]}</p>${i===0?`<p style="margin:4px 0">${BAN.treino[0]}. Depois, 3 rodadas com 1 min de descanso:</p><ul style="margin:4px 0;padding-left:20px">${BAN.treino.slice(1).map(t=>`<li>${t}</li>`).join('')}</ul>`:''}</details>`}
 /* ---- Rotina › Casa (separada da pessoal, mesmo jeito de marcar) ---- */
 const ROT_CASA=[
  {k:'cdia',n:'Dia a dia',cor:'#9bb58a',grupos:[{n:'',itens:[['c_var','Varrer'],['c_pan','Passar pano'],['c_pia','Manter pia']]}]},
@@ -1322,7 +1354,7 @@ function rotTempoHtml(tp,cor,ph,r){const L=r.tempo&&r.tempo[tp]||[],nomes=rotTem
 function rotBlocosHtml(L,r,d){const F=r.feitos||[];return L.map(b=>{const di=rotDiario(b),feitosB=di.filter(([k])=>F.includes(k)).length;
     let corpo=b.grupos.map(g=>`${g.n?`<p style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:10px 0 0">${g.n}</p>`:''}<div style="${ROT_WRAP}">${g.itens.map(([k,n])=>{const on=F.includes(k);let ex='';const at=k.startsWith('c_')?rotAtraso(k,d):null;
       if(at&&!on){if(at.u==null)ex='prazo '+at.p+'d';else if(at.falta<0)return rotChip(k,n,false,b.cor,'atrasada '+(-at.falta)+(at.falta===-1?' dia':' dias'),1);else if(at.falta===0)ex='vence hoje';else ex=g.raro?'há '+at.u+(at.u===1?' dia':' dias')+' · '+(at.falta===1?'falta 1':'faltam '+at.falta):(at.falta===1?'falta 1 dia':'faltam '+at.falta+' dias');return rotChip(k,n,on,b.cor,ex)}
-      if(g.raro){const u=rotUltima(k,d);ex=on?'':u==null?'':u===0?'hoje':'há '+u+(u===1?' dia':' dias')}else{const s=rotSeq(k,d);ex=s>1?s+' seguidos':''}return rotChip(k,n,on,b.cor,ex)}).join('')}</div>`).join('');
+      if(g.raro){const u=rotUltima(k,d);ex=on?'':u==null?'':u===0?'hoje':'há '+u+(u===1?' dia':' dias')}else{const s=rotSeq(k,d);ex=s>1?s+' seguidos':''}return rotChip(k,n,on,b.cor,ex)}).join('')}</div>${g.itens[0][0]==='ban'?banHtml(d):''}`).join('');
     if(b.k==='corpo')corpo+=rotCorpoExtra(r,d);
     if(b.k==='mente')corpo+=rotSonhoHtml(r);
     const raros=b.grupos.filter(g=>g.raro).flatMap(g=>g.itens).filter(([k])=>F.includes(k)).length;
@@ -1410,6 +1442,7 @@ function rotHistCasa(){const hj=today(),N=28,ini=rotMais(hj,-(N-1)),dias=Array.f
   return`<div class="sec" style="margin-top:22px"><h3>Casa · últimas 4 semanas</h3>${ROT_CASA.map(b=>`<p style="font-size:13px;margin:12px 0 2px">${b.n}</p>`+b.grupos.flatMap(g=>g.itens).map(([k,n])=>linha(n,dias.map(d=>cel(d,rotFez(d,k)?b.cor:'var(--line)',rotFez(d,k)?1:.5,br(d))).join(''))).join('')).join('')}</div>`}
 function rotRender(){if(route().v!=='rot')return;const s=window.scrollY;app.innerHTML=rotView();rotBind();window.scrollTo(0,s)}
 function rotBind(){const d=RT.dia;
+  app.querySelectorAll('[data-ban]').forEach(x=>x.ontoggle=()=>{RT.ban=x.open});
   app.querySelectorAll('[data-rprz]').forEach(b=>b.onclick=()=>{RT.prazos=true;rotRender();window.scrollTo(0,0)});
   const salvaPz=obj=>{S.rcfg=S.rcfg||[];let c=S.rcfg[0];if(!c){c={id:'rotcfg',prazos:{}};S.rcfg.push(c)}c.prazos=obj;salvar(c,'rcfg')};
   app.querySelectorAll('[data-rpz]').forEach(i=>i.onchange=()=>{const P=Object.assign({},((S.rcfg||[])[0]||{}).prazos||{});const v=parseInt(i.value,10);P[i.dataset.rpz]=v>0?v:0;salvaPz(P)});
