@@ -213,13 +213,16 @@ function proximas(){const hj=today();const P=S.chk.filter(x=>x.agenda&&x.agenda.
   (SA.d?vacGrupos(SA.d):[]).forEach(g=>{if(g.prox&&g.prox>=hj)P.push({d:g.prox,t:'Vacina · '+g.nome+(g.meta.tot?' ('+(g.n+1)+'ª dose)':''),m:g.ult.local||'',vac:1})});return P.sort((a,b)=>a.d.localeCompare(b.d))}
 const quandoTxt=d=>{const n=-days(d.slice(0,10));return n===0?'hoje':n===1?'amanhã':n<=14?'em '+n+' dias':''};
 /* agenda da saúde: o que está marcado (check-ups, vacinas, lembretes e Google Agenda) + lembretes de marcar */
-const RX_SAUDE=/\b(medic[oa]s?|consultas?|exames?|dra?|dentista|terapia|terapeuta|psicolog\w*|psiquiatr\w*|vacinas?|hospital|clinica|laboratorio|labs?|ultrassom|ultrassonografia|raio[ -]?x|tomografia|ressonancia|ecocardiograma|eletrocardiograma|colonoscopia|endoscopia|espirometria|mamografia|preventivo|papanicolau|biopsia|cirurgia|fisioterapia|ginecolog\w*|pneumolog\w*|cardiolog\w*|dermatolog\w*|oftalmolog\w*|ortoped\w*|endocrinolog\w*|nutricionista|nutricao|tireoide|sangue)\b/;
+const RX_SAUDE=/\b(medic[oa]s?|consultas?|exames?|dra?|dentista|psiquiatr\w*|vacinas?|hospital|clinica|laboratorio|labs?|ultrassom|ultrassonografia|raio[ -]?x|tomografia|ressonancia|ecocardiograma|eletrocardiograma|colonoscopia|endoscopia|espirometria|mamografia|preventivo|papanicolau|biopsia|cirurgia|fisioterapia|ginecolog\w*|pneumolog\w*|cardiolog\w*|dermatolog\w*|oftalmolog\w*|ortoped\w*|endocrinolog\w*|nutricionista|nutricao|tireoide|sangue)\b/;
+/* terapia não entra; e nada que venha da agenda da fazenda (lá "consulta" é de hóspede) */
+const ehSaude=t=>{t=sem(t);return RX_SAUDE.test(t)&&!/\b(terapia|terapeuta|psicolog\w*|fazenda)\b/.test(t)};
+const agSaude=e=>ehSaude(e.t)&&!/^\s*\[/.test(e.t)&&!/fazenda|itatiaia/.test(sem(e.cal));
 const ehMarcar=t=>/^\s*(re)?(marcar|agendar|ligar|pedir|buscar|pegar|levar|enviar|mandar|lembrar)\b/.test(sem(t));
 function agendaSaude(){const hj=today(),marc=[],lem=[];
   proximas().forEach(p=>(ehMarcar(p.t)?lem:marc).push(p));
   S.chk.filter(x=>x.agenda&&x.agenda.slice(0,10)<hj&&ehMarcar(x.nome)&&(ultFx(x)||'')<x.agenda.slice(0,10)).forEach(x=>lem.push({d:x.agenda,t:x.nome,m:'ainda não marcado',go:'chk-'+x.id}));
-  (S.lem||[]).filter(l=>l.data&&l.data>=hj&&RX_SAUDE.test(sem(l.titulo))).forEach(l=>(ehMarcar(l.titulo)?lem:marc).push({d:l.data+(l.hora?'T'+l.hora:''),t:l.titulo,m:l.nota||'',lem:l.id}));
-  (SA.ag||[]).filter(e=>e.d>=hj&&RX_SAUDE.test(sem(e.t))).forEach(e=>{const t=sem(e.t).trim();if([...marc,...lem].some(p=>p.d.slice(0,10)===e.d&&(t.startsWith(sem(p.t).trim())||(p.vac&&t.startsWith('vacina')))))return;
+  (S.lem||[]).filter(l=>l.data&&l.data>=hj&&ehSaude(l.titulo)).forEach(l=>(ehMarcar(l.titulo)?lem:marc).push({d:l.data+(l.hora?'T'+l.hora:''),t:l.titulo,m:l.nota||'',lem:l.id}));
+  (SA.ag||[]).filter(e=>e.d>=hj&&agSaude(e)).forEach(e=>{const t=sem(e.t).trim();if([...marc,...lem].some(p=>p.d.slice(0,10)===e.d&&(t.startsWith(sem(p.t).trim())||(p.vac&&t.startsWith('vacina')))))return;
     (ehMarcar(e.t)?lem:marc).push({d:e.d+(e.h?'T'+e.h:''),t:e.t,m:[e.local,'Google Agenda'].filter(Boolean).join(' · '),cal:e.d})});
   const o=(a,b)=>a.d.localeCompare(b.d);return{marc:marc.sort(o),lem:lem.sort(o)}}
 function agendaSaudeHtml(){const A=agendaSaude(),N=3;
@@ -1047,7 +1050,7 @@ function visParse(V){const r=(V||[]).filter(x=>x&&String(x[2]||'').trim());if(!r
 async function abrirSaude(){if(!SA.d){try{const c=JSON.parse(localStorage.getItem('cel_vac')||'null');if(c){SA.d=c.linhas;SA.vis=visParse(c.visao)}}catch(e){}if(!SA.d){SA.d=[];SA.msg='Carregando a carteira…'}}
   app.innerHTML=saudeView();saudeBind();window.scrollTo(0,0);
   if(!SA.ag){try{SA.ag=JSON.parse(localStorage.getItem('cel_agsaude')||'null')||[]}catch(e){SA.ag=[]}}
-  api('cal',{ini:today(),fim:addM(today(),12)}).then(r=>{SA.ag=(r.ev||[]).filter(e=>RX_SAUDE.test(sem(e.t)));try{localStorage.setItem('cel_agsaude',JSON.stringify(SA.ag))}catch(e){}const f=document.activeElement;if(!f||!/INPUT|TEXTAREA|SELECT/.test(f.tagName))saudeRender()}).catch(()=>{});
+  api('cal',{ini:today(),fim:addM(today(),12)}).then(r=>{SA.ag=(r.ev||[]).filter(agSaude);try{localStorage.setItem('cel_agsaude',JSON.stringify(SA.ag))}catch(e){}const f=document.activeElement;if(!f||!/INPUT|TEXTAREA|SELECT/.test(f.tagName))saudeRender()}).catch(()=>{});
   api('vacinas').then(d=>{if(d&&d.linhas){SA.d=d.linhas;SA.vis=visParse(d.visao);SA.msg='';try{localStorage.setItem('cel_vac',JSON.stringify(d))}catch(e){}saudeRender()}}).catch(e=>{if(!SA.d.length){SA.msg=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra mostrar as vacinas.':'Não consegui abrir a carteira: '+e.message;saudeRender()}});
   api('saude').then(d=>{SA.x=d;SA.xmsg='';try{localStorage.setItem('cel_saude',JSON.stringify(d))}catch(e){}saudeRender()}).catch(e=>{if(!SA.x){SA.xmsg=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra mostrar exames e médicos.':'Não consegui abrir exames e médicos: '+e.message;saudeRender()}});
   api('pasta',{id:PASTAS.saude}).then(d=>{SA.docs=d;PC[PASTAS.saude]=d;saudeRender()}).catch(()=>{SA.docs={arquivos:[]};saudeRender()})}
