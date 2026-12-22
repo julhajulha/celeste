@@ -212,10 +212,24 @@ function chkSit(x){const u=ultFx(x),m=cMeses(x);if(!m)return{ord:5000,txt:u?'úl
 function proximas(){const hj=today();const P=S.chk.filter(x=>x.agenda&&x.agenda.slice(0,10)>=hj).map(x=>({d:x.agenda,t:x.nome,m:[x.medico,x.local].filter(Boolean).join(' · '),go:'chk-'+x.id}));
   (SA.d?vacGrupos(SA.d):[]).forEach(g=>{if(g.prox&&g.prox>=hj)P.push({d:g.prox,t:'Vacina · '+g.nome+(g.meta.tot?' ('+(g.n+1)+'ª dose)':''),m:g.ult.local||'',vac:1})});return P.sort((a,b)=>a.d.localeCompare(b.d))}
 const quandoTxt=d=>{const n=-days(d.slice(0,10));return n===0?'hoje':n===1?'amanhã':n<=14?'em '+n+' dias':''};
-function sxRotina(){const PX=proximas();const L=[...S.chk].map(x=>({x,s:chkSit(x)})).sort((a,b)=>a.s.ord-b.s.ord);const at=L.filter(l=>l.s.c==='at').length,mes=L.filter(l=>l.s.prox&&l.s.ord>=0&&l.s.ord<=45).length;
+/* agenda da saúde: o que está marcado (check-ups, vacinas, lembretes e Google Agenda) + lembretes de marcar */
+const RX_SAUDE=/\b(medic[oa]s?|consultas?|exames?|dra?|dentista|terapia|terapeuta|psicolog\w*|psiquiatr\w*|vacinas?|hospital|clinica|laboratorio|labs?|ultrassom|ultrassonografia|raio[ -]?x|tomografia|ressonancia|ecocardiograma|eletrocardiograma|colonoscopia|endoscopia|espirometria|mamografia|preventivo|papanicolau|biopsia|cirurgia|fisioterapia|ginecolog\w*|pneumolog\w*|cardiolog\w*|dermatolog\w*|oftalmolog\w*|ortoped\w*|endocrinolog\w*|nutricionista|nutricao|tireoide|sangue)\b/;
+const ehMarcar=t=>/^\s*(re)?(marcar|agendar|ligar|pedir|buscar|pegar|levar|enviar|mandar|lembrar)\b/.test(sem(t));
+function agendaSaude(){const hj=today(),marc=[],lem=[];
+  proximas().forEach(p=>(ehMarcar(p.t)?lem:marc).push(p));
+  S.chk.filter(x=>x.agenda&&x.agenda.slice(0,10)<hj&&ehMarcar(x.nome)&&(ultFx(x)||'')<x.agenda.slice(0,10)).forEach(x=>lem.push({d:x.agenda,t:x.nome,m:'ainda não marcado',go:'chk-'+x.id}));
+  (S.lem||[]).filter(l=>l.data&&l.data>=hj&&RX_SAUDE.test(sem(l.titulo))).forEach(l=>(ehMarcar(l.titulo)?lem:marc).push({d:l.data+(l.hora?'T'+l.hora:''),t:l.titulo,m:l.nota||'',lem:l.id}));
+  (SA.ag||[]).filter(e=>e.d>=hj&&RX_SAUDE.test(sem(e.t))).forEach(e=>{const t=sem(e.t).trim();if([...marc,...lem].some(p=>p.d.slice(0,10)===e.d&&(t.startsWith(sem(p.t).trim())||(p.vac&&t.startsWith('vacina')))))return;
+    (ehMarcar(e.t)?lem:marc).push({d:e.d+(e.h?'T'+e.h:''),t:e.t,m:[e.local,'Google Agenda'].filter(Boolean).join(' · '),cal:e.d})});
+  const o=(a,b)=>a.d.localeCompare(b.d);return{marc:marc.sort(o),lem:lem.sort(o)}}
+function agendaSaudeHtml(){const A=agendaSaude(),N=3;
+  const lin=p=>`<button class="row" style="min-height:48px" ${p.go?`data-go="${esc(p.go)}"`:p.lem?`data-salem="${esc(p.lem)}"`:p.cal?`data-sacal="${p.cal}"`:'data-sx="vacinas"'}><span class="d">${brY(p.d.slice(0,10))}${p.d.length>10?'<br><small>'+p.d.slice(11,16)+'</small>':''}</span><span class="t">${esc(p.t)}<small>${esc([quandoTxt(p.d),p.m].filter(Boolean).join(' · '))}</small></span></button>`;
+  const bl=(k,n,L,vz)=>{const ab=SA['ab_'+k];return`<div class="cc" style="margin-bottom:10px"><b>${n}</b>${L.length?(ab?L:L.slice(0,N)).map(lin).join('')+(L.length>N?`<button type="button" class="lnk" data-saab="${k}" style="margin-top:6px">${ab?'Mostrar menos':'Ver todos ('+L.length+')'}</button>`:''):`<p class="note" style="margin:6px 0 0">${vz}</p>`}</div>`};
+  return bl('marc','Consultas e exames marcados',A.marc,'Nada marcado por enquanto.')+bl('lem','Lembretes de saúde',A.lem,'Nenhum lembrete por enquanto.')}
+function sxRotina(){const L=[...S.chk].map(x=>({x,s:chkSit(x)})).sort((a,b)=>a.s.ord-b.s.ord);const at=L.filter(l=>l.s.c==='at').length,mes=L.filter(l=>l.s.prox&&l.s.ord>=0&&l.s.ord<=45).length;
   const ano=today().slice(0,4),feitos=S.chk.reduce((t,x)=>t+(x.diario||[]).filter(e=>e.d.startsWith(ano)).length,0);
   return`<div class="bar" style="margin-top:0"><h2 style="font-size:24px">Rotina de check-ups</h2><button class="pri" data-go="novo-chk">+ Check-up</button></div>
-  ${PX.length?`<div class="cc" style="margin-bottom:10px"><b>Próximas consultas</b>${PX.map(p=>`<button class="row" style="min-height:48px" ${p.go?`data-go="${p.go}"`:'data-sx="vacinas"'}><span class="d">${brY(p.d.slice(0,10))}${p.d.length>10?'<br><small>'+p.d.slice(11,16)+'</small>':''}</span><span class="t">${esc(p.t)}<small>${esc([quandoTxt(p.d),p.m].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`:''}
+  ${agendaSaudeHtml()}
   ${L.length?`<div class="resumo"><div><b>${at}</b><small>atrasado${at===1?'':'s'}</small></div><div><b>${mes}</b><small>marcar em 45 dias</small></div><div><b>${feitos}</b><small>feitos em ${ano}</small></div></div>`:''}
   ${L.map(({x,s})=>`<div class="fx"><button class="t" data-go="chk-${esc(x.id)}">${esc(x.nome||'Check-up')}${x.medico?` <span style="color:var(--mut);font-size:14px">· ${esc(x.medico)}</span>`:''}<small>${esc([x.especialidade,x.freq].filter(Boolean).join(' · '))}</small><small class="${s.c}">${esc(s.txt)}</small></button><button class="ok2 ${ultFx(x)===today()?'feito':''}" data-chkok="${esc(x.id)}" aria-label="Marcar ${esc(x.nome)} como feito hoje">${ultFx(x)===today()?'✓ hoje':'Fui hoje'}</button></div>`).join('')||'<p class="empty">Nenhum check-up ainda.</p>'}
   <p class="note">Toque no nome pra mudar a frequência ou registrar uma ida em outra data. As frequências são um ponto de partida: ajuste com o que cada médico te pedir.</p>`}
@@ -993,8 +1007,11 @@ function sxExames(){const E=sxEx().filter(e=>!SA.fil||tipoL(e.tipo)===SA.fil);co
 function saudeView(){const T=[['corpo','Corpo'],['medicos','Médicos'],['exames','Exames'],['ciclo','Ciclo'],['rotina','Rotina'],['vacinas','Vacinas']];
   return header('saúde')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button><span style="margin-left:auto"></span><button class="lnk" data-go="pasta-${PASTAS.saude}">Arquivos</button></div>
   <div class="sx-tabs">${T.map(([k,n])=>`<button data-sx="${k}" class="${SA.aba===k?'on':''}">${n}</button>`).join('')}</div>${SA.xmsg&&SA.aba!=='vacinas'?`<p class="note">${esc(SA.xmsg)}</p>`:''}
-  ${SA.aba==='corpo'?sxCorpo():SA.aba==='medicos'?sxMedicos():SA.aba==='exames'?sxExames():SA.aba==='rotina'?sxRotina():SA.aba==='ciclo'?sxCiclo():vacView()}</main>`}
+  ${SA.aba==='corpo'?agendaSaudeHtml()+sxCorpo():SA.aba==='medicos'?sxMedicos():SA.aba==='exames'?sxExames():SA.aba==='rotina'?sxRotina():SA.aba==='ciclo'?sxCiclo():vacView()}</main>`}
 function saudeBind(){const re=()=>{const y=scrollY;app.innerHTML=saudeView();saudeBind();scrollTo(0,y)};cicBind();
+  app.querySelectorAll('[data-saab]').forEach(b=>b.onclick=()=>{const k='ab_'+b.dataset.saab;SA[k]=!SA[k];re()});
+  app.querySelectorAll('[data-salem]').forEach(b=>b.onclick=()=>{const l=(S.lem||[]).find(x=>x.id===b.dataset.salem);if(!l)return;const d=pd(l.data);go('calendario');setTimeout(()=>{CA.y=d.getFullYear();CA.m=d.getMonth();CA.sel=l.data;CA.ed=JSON.parse(JSON.stringify(l));CA.del=false;caRender();caBusca(CA.y,CA.m);scrollTo(0,0)},60)});
+  app.querySelectorAll('[data-sacal]').forEach(b=>b.onclick=()=>{const k=b.dataset.sacal,d=pd(k);go('calendario');setTimeout(()=>{CA.y=d.getFullYear();CA.m=d.getMonth();CA.sel=k;caRender();caBusca(CA.y,CA.m)},60)});
   app.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{SA.aba=b.dataset.sx;re()});
   app.querySelectorAll('[data-novoex]').forEach(b=>b.onclick=()=>{SA.novoEx=!SA.novoEx;re()});
   const fex=document.getElementById('fex');if(fex)fex.onsubmit=async ev=>{ev.preventDefault();const f=new FormData(fex),arq=f.get('pdf'),msg=document.getElementById('fexmsg'),bt=fex.querySelector('button');
@@ -1029,6 +1046,8 @@ function saudeRender(){if(route().v!=='saude')return;const y=scrollY;app.innerHT
 function visParse(V){const r=(V||[]).filter(x=>x&&String(x[2]||'').trim());if(!r.length)return null;const ol=re=>{const x=r.find(y=>re.test(y[2]));return x?[x[3],x[4],x[5]]:null};return{data:dBR(r[0][0]),medico:r[0][1]||'',od:ol(/dir|od/i),oe:ol(/esq|oe/i),obs:r[0][6]||''}}
 async function abrirSaude(){if(!SA.d){try{const c=JSON.parse(localStorage.getItem('cel_vac')||'null');if(c){SA.d=c.linhas;SA.vis=visParse(c.visao)}}catch(e){}if(!SA.d){SA.d=[];SA.msg='Carregando a carteira…'}}
   app.innerHTML=saudeView();saudeBind();window.scrollTo(0,0);
+  if(!SA.ag){try{SA.ag=JSON.parse(localStorage.getItem('cel_agsaude')||'null')||[]}catch(e){SA.ag=[]}}
+  api('cal',{ini:today(),fim:addM(today(),12)}).then(r=>{SA.ag=(r.ev||[]).filter(e=>RX_SAUDE.test(sem(e.t)));try{localStorage.setItem('cel_agsaude',JSON.stringify(SA.ag))}catch(e){}const f=document.activeElement;if(!f||!/INPUT|TEXTAREA|SELECT/.test(f.tagName))saudeRender()}).catch(()=>{});
   api('vacinas').then(d=>{if(d&&d.linhas){SA.d=d.linhas;SA.vis=visParse(d.visao);SA.msg='';try{localStorage.setItem('cel_vac',JSON.stringify(d))}catch(e){}saudeRender()}}).catch(e=>{if(!SA.d.length){SA.msg=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra mostrar as vacinas.':'Não consegui abrir a carteira: '+e.message;saudeRender()}});
   api('saude').then(d=>{SA.x=d;SA.xmsg='';try{localStorage.setItem('cel_saude',JSON.stringify(d))}catch(e){}saudeRender()}).catch(e=>{if(!SA.x){SA.xmsg=/desconhecida/.test(e.message)?'Falta atualizar o código no Apps Script pra mostrar exames e médicos.':'Não consegui abrir exames e médicos: '+e.message;saudeRender()}});
   api('pasta',{id:PASTAS.saude}).then(d=>{SA.docs=d;PC[PASTAS.saude]=d;saudeRender()}).catch(()=>{SA.docs={arquivos:[]};saudeRender()})}
