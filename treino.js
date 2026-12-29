@@ -140,7 +140,7 @@ const MOV={
  au:{n:'Aú',fala:'Aú',q:[[A0,.5,.4],[A1,.45,0],[A2,.4,0],[A3,.35,0],[A4,.4,.6],[A5,.4,0],[A6,.4,0],[A7,.1,.7]],corte:1,vb:'0 -26 300 234',alt:'Aú: uma mão, depois a outra, as pernas sobem esticadas e descem do outro lado',
   como:['Uma mão, depois a outra, empurrando o chão com o ombro.','Suba com as pernas esticadas, uma depois da outra.','Desça um pé de cada vez, já baixa, vendo o parceiro.']},
  tro:{n:'Troca de base',fala:'Troca de base',q:[[ROA,.7,.6],[TRA,.8,.5],[TRB,.7,.4],[ROB,.1,1]],corte:1,alt:'Troca de base: do rolê, a mão do joelho da frente vai pro lado e o joelho da frente troca',
-  como:['Comece no rolê, agachada.','Leve pro lado a mão do joelho que está na frente.','Troque o joelho da frente. Agora é tudo pro outro lado.']}};
+  como:['Comece no rolê, agachada.','Leve pro lado a mão do joelho que está na frente e apoie no chão.','Troque o joelho da frente. Agora é tudo pro outro lado.']}};
 const SEQ=[
  {id:'chao',n:'Chão',s:['esq','rol','tro'],v:4,d:'Pra soltar o corpo e ficar baixa.'},
  {id:'giro',n:'Giro',s:['esq','rab','rol','tro'],v:4,d:'Esquivou, respondeu com o rabo de arraia.'},
