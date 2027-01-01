@@ -36,6 +36,30 @@ function gfoto(big) { const f = fotos.__grupo; return `<div class="gfoto" style=
 async function pegaFotos(s) { if (est.avv !== avv) { avv = est.avv; try { Object.assign(fotos, await api('dic_fotos', { s })) } catch (e) { } } }
 function reduzFoto(src, lado, q) { const o = document.createElement('canvas'); o.width = o.height = lado; const x = o.getContext('2d'); const s = Math.max(lado / src.width, lado / src.height), w = src.width * s, h = src.height * s; x.drawImage(src, (lado - w) / 2, (lado - h) / 2, w, h); return o.toDataURL('image/jpeg', q || .72); }
 
+const OLHO_A = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_F = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.2 6.3C3.6 8 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.3-1"/></svg>';
+// botão de olho: mostra ou esconde a definição logo depois dele
+function olho(txt) { return `<div class="olho"><button type="button" class="olhob" aria-label="mostrar ou esconder a definição">${OLHO_F}</button><span class="oculto">${txt}</span></div>`; }
+m.addEventListener('click', e => { const b = e.target.closest('.olhob'); if (!b) return; const sp = b.nextElementSibling, ab = sp.classList.toggle('visto'); b.innerHTML = ab ? OLHO_A : OLHO_F; });
+// pontos da rodada: acertar a verdadeira vale 2; cada voto na sua inventada vale 1
+function pontosRodada() {
+  const r = est.resultado || {}, quem = r.quem || {}, aut = r.autores || {}, p = {};
+  Object.values(aut).forEach(n => p[n] = p[n] || 0);
+  Object.entries(quem).forEach(([v, id]) => { p[v] = p[v] || 0; if (id === 'R') p[v] += 2; else { const a = aut[id]; if (a && a.toLowerCase() !== v.toLowerCase()) p[a] = (p[a] || 0) + 1; } });
+  return p;
+}
+function mini(n) { return `<span class="mini">${av(n)}<span>${esc(n)}</span></span>`; }
+function resumo() {
+  const r = est.resultado || {}, quem = r.quem || {}, pts = pontosRodada();
+  return est.opcoes.map((o, i) => {
+    const vs = Object.keys(quem).filter(v => quem[v] === o.id), aut = o.id === 'R' ? '' : (r.autores[o.id] || '');
+    return `<div class="op ${o.id === 'R' ? 'real' : ''}" style="cursor:default"><b>${String.fromCharCode(65 + i)}</b>${esc(o.txt)}
+    <div class="quem">${o.id === 'R' ? '<span class="tag ok">✅ a verdadeira</span>' : `<span class="tag">inventada por</span>${mini(aut)}${vs.length ? `<span class="tag mais">+${vs.length} pra ${esc(aut)}</span>` : ''}`}</div>
+    <div class="quem"><span class="tag">${vs.length ? 'caíram aqui:' : 'ninguém votou'}</span>${vs.map(mini).join('')}</div></div>`;
+  }).join('');
+}
+function pontosLista() { const p = Object.entries(pontosRodada()).sort((a, b) => b[1] - a[1]); return p.length ? `<h3>Pontos desta rodada</h3>${p.map(([n, v]) => `<div class="pl">${av(n)}<span>${esc(n)}</span><b>+${v}</b></div>`).join('')}` : ''; }
+
 // ============ início ============
 function inicio() {
   para(); est = null; cab('Dicionário', 'o jogo das definições');
@@ -117,9 +141,10 @@ function telaC(code, chave) {
   }
   if (f === 'votacao' || f === 'resultado') {
     const r = est.resultado || { votos: {}, autores: {} };
-    h += `<div class="card"><p class="note" style="margin:0;text-align:center">A palavra é</p><div class="word">${esc(est.palavra)}</div>${f === 'votacao' ? `<p style="text-align:center;margin:0"><b id="cont">${contTxt()}</b></p>` : ''}
+    if (f === 'resultado') h += `<div class="card"><p class="note" style="margin:0;text-align:center">Resultado de</p><div class="word">${esc(est.palavra)}</div>${pontosLista()}</div><div class="card"><h3>Quem votou em quem</h3>${resumo()}${C.escolher ? '' : `<button class="pri" id="prox" style="width:100%;margin-top:8px">Escolher a próxima palavra</button>`}</div>`;
+    else h += `<div class="card"><p class="note" style="margin:0;text-align:center">A palavra é</p><div class="word">${esc(est.palavra)}</div>${f === 'votacao' ? `<p style="text-align:center;margin:0"><b id="cont">${contTxt()}</b></p>` : ''}
     ${est.opcoes.map((o, i) => { const n = r.votos[o.id] || 0; return `<div class="op ${o.id === 'R' ? 'real' : ''}" style="cursor:default"><b>${String.fromCharCode(65 + i)}</b>${esc(o.txt)}<br><small class="note">${o.id === 'R' ? '✅ a verdadeira' + (f === 'votacao' ? ' (só você vê)' : '') : esc(r.autores[o.id] || '')} · ${n} voto${n === 1 ? '' : 's'}</small></div>` }).join('')}
-    ${f === 'votacao' ? `<button class="pri" id="fres" style="width:100%;margin-top:8px">Mostrar resultado</button><button class="lnk" id="fvolt">‹ voltar pra escrita</button>` : C.escolher ? '' : `<button class="pri" id="prox" style="width:100%;margin-top:8px">Escolher a próxima palavra</button>`}</div>`;
+    <button class="pri" id="fres" style="width:100%;margin-top:8px">Mostrar resultado</button><button class="lnk" id="fvolt">‹ voltar pra escrita</button></div>`;
   }
   h += `<div class="card"><div class="row" style="flex-wrap:nowrap">${gfoto()}<div><b>${esc(est.nome)}</b><br><span class="note">código ${code}</span></div></div>
   <div class="row" style="margin-top:12px"><a class="nwa" style="flex:1" target="_blank" href="https://wa.me/?text=${encodeURIComponent(`Bora jogar Dicionário no grupo "${est.nome}"! Entra aqui: ${link(code)}`)}">Mandar link no WhatsApp</a><button id="cop">Copiar link</button></div>
@@ -133,9 +158,9 @@ function escolha() {
   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><button class="pri" id="dliv" style="flex:1">Ver dicionário</button><button class="pri" id="drol" style="flex:1">5 palavras aleatórias</button></div>
   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="dq" placeholder="ou vá direto pra uma palavra" value="${esc(C.q)}"><button id="dir">Ir</button></div><p class="note" id="dmsg" style="margin:6px 0 0">${esc(C.titulo)}</p>`;
   if (C.modo === 'livro' && C.livro) h += `<div class="dletras">${'ABCDEFGHIJLMNOPQRSTUVXZ'.split('').map(l => `<button data-letra="${l}">${l}</button>`).join('')}</div><button class="lnk" id="dant">‹ palavras antes</button><div style="border-top:1px solid var(--line)">${C.livro.itens.map(w => `<div class="dent ${W && W.palavra === w.palavra ? 'on' : ''}"><div><b>${esc(w.palavra)}</b>${w.classe ? ` <i>${esc(w.classe)}</i>` : ''}<br><span>${esc(w.def)}</span></div><button data-usarl="${w.id}">${W && W.palavra === w.palavra ? '✓' : 'Usar'}</button></div>`).join('')}</div><button id="dmais" style="width:100%;margin-top:8px">mais palavras ›</button>`;
-  if (C.modo === 'roleta') h += C.lista.map((w, i) => `<div class="card" style="background:var(--bg);margin:10px 0 0"><div class="word" style="font-size:28px;text-align:left">${esc(w.palavra)}</div><details><summary>ver definição</summary>${w.classe ? `<i>${esc(w.classe)}</i> ` : ''}${esc(w.def)}</details><button data-usar="${i}" style="margin-top:8px">${W && W.palavra === w.palavra ? '✓ escolhida' : 'Usar esta'}</button></div>`).join('');
+  if (C.modo === 'roleta') h += C.lista.map((w, i) => `<div class="card" style="background:var(--bg);margin:10px 0 0"><div class="word" style="font-size:28px;text-align:left">${esc(w.palavra)}</div>${olho((w.classe ? `<i>${esc(w.classe)}</i> ` : '') + esc(w.def))}<button data-usar="${i}" style="margin-top:8px">${W && W.palavra === w.palavra ? '✓ escolhida' : 'Usar esta'}</button></div>`).join('');
   h += `</div>`;
-  if (W) h += `<div class="card esc"><span class="note">Escolhida</span><div class="word" style="font-size:30px;text-align:left;margin:2px 0">${esc(W.palavra)}</div><details><summary>ver definição verdadeira</summary>${esc(W.def)}</details><button class="pri" id="comecar" style="width:100%;margin-top:10px">Começar a rodada ${est.rodada + 1}</button></div>`;
+  if (W) h += `<div class="card esc"><span class="note">Escolhida</span><div class="word" style="font-size:30px;text-align:left;margin:2px 0">${esc(W.palavra)}</div>${olho(esc(W.def))}<button class="pri" id="comecar" style="width:100%;margin-top:10px">Começar a rodada ${est.rodada + 1}</button></div>`;
   return h;
 }
 function bindC(code, chave) {
@@ -224,11 +249,15 @@ function telaJ(code, eu) {
   let h = `<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:none">${av(eu.nome)}</div><div style="flex:1"><b>${esc(eu.nome)}</b><br><button class="lnk" id="trocar" style="min-height:28px;font-size:14px">trocar nome ou foto</button></div><button class="lnk" id="volta" style="font-size:14px">início</button></div></div>`;
   if (est.fase === 'espera') h += `<div class="card" style="text-align:center"><p style="margin:8px 0">Você está no grupo <b>${esc(est.nome)}</b>.</p><p class="note">Esperando quem comanda escolher a palavra…</p></div>`;
   else {
-    h += `<div class="card"><p class="note" style="margin:0;text-align:center">A palavra é</p><div class="word">${esc(est.palavra)}</div>`;
+    if (est.fase === 'resultado') {
+      const r = est.resultado || {}, quem = r.quem || {}, pts = pontosRodada(), k = Object.keys(pts).find(n => n.toLowerCase() === eu.nome.toLowerCase()), meus = k ? pts[k] : 0;
+      const vk = Object.keys(quem).find(n => n.toLowerCase() === eu.nome.toLowerCase()), acertou = vk && quem[vk] === 'R', caiu = est.meu ? Object.keys(quem).filter(v => quem[v] === est.meu.id).length : 0;
+      h += `<div class="card pts"><p style="margin:0">Nesta rodada você fez</p><div class="grande">+${meus}</div><p style="margin:0">${acertou ? 'Acertou a verdadeira (+2)' : vk ? 'Não acertou a verdadeira' : 'Não votou'}${est.meu ? ` · ${caiu} ${caiu === 1 ? 'pessoa caiu' : 'pessoas caíram'} na sua (+${caiu})` : ''}</p></div>
+      <div class="card"><p class="note" style="margin:0;text-align:center">A palavra era</p><div class="word">${esc(est.palavra)}</div><h3>Resumo da rodada</h3>${resumo()}${pontosLista()}</div>`;
+    } else h += `<div class="card"><p class="note" style="margin:0;text-align:center">A palavra é</p><div class="word">${esc(est.palavra)}</div>`;
     if (est.fase === 'escrita') h += `<label for="def">Invente uma definição que pareça de dicionário</label><textarea id="def" maxlength="400" placeholder="Ex.: Substantivo masculino. Utensílio usado para…">${esc(rascunho || (est.meu ? est.meu.txt : ''))}</textarea><button class="pri" id="enviar" style="width:100%;margin-top:10px">${est.meu ? 'Enviar de novo' : 'Enviar'}</button>${est.meu ? '<p class="note">✓ Sua definição chegou. Dá pra mudar até a votação abrir.</p>' : ''}`;
-    else if (est.fase === 'votacao') { const meuId = est.meu && est.meu.id; h += `<p style="margin:10px 0 0"><b>Qual é a verdadeira?</b> <span class="note">Toque pra votar${est.meuVoto ? ' (dá pra trocar)' : ''}.</span></p>` + est.opcoes.map((o, i) => o.id === meuId ? '' : `<button class="op ${est.meuVoto === o.id ? 'on' : ''}" data-id="${o.id}"><b>${String.fromCharCode(65 + i)}</b>${esc(o.txt)}</button>`).join('') + (est.meuVoto ? '<p class="note">✓ Voto registrado.</p>' : ''); }
-    else if (est.fase === 'resultado') { const r = est.resultado; h += est.opcoes.map(o => { const n = r.votos[o.id] || 0; return `<div class="op ${o.id === 'R' ? 'real' : ''}" style="cursor:default">${o.id === 'R' ? '✅ ' : ''}${esc(o.txt)}<br><small class="note">${o.id === 'R' ? 'A verdadeira' : esc(r.autores[o.id] || '')} · ${n} voto${n === 1 ? '' : 's'}</small></div>`; }).join(''); }
-    h += `</div>`;
+    if (est.fase === 'votacao') { const meuId = est.meu && est.meu.id; h += `<p style="margin:10px 0 0"><b>Qual é a verdadeira?</b> <span class="note">Toque pra votar${est.meuVoto ? ' (dá pra trocar)' : ''}.</span></p>` + est.opcoes.map((o, i) => o.id === meuId ? '' : `<button class="op ${est.meuVoto === o.id ? 'on' : ''}" data-id="${o.id}"><b>${String.fromCharCode(65 + i)}</b>${esc(o.txt)}</button>`).join('') + (est.meuVoto ? '<p class="note">✓ Voto registrado.</p>' : ''); }
+    if (est.fase !== 'resultado') h += `</div>`;
   }
   h += `<div class="card"><h3>Na sala</h3><div id="gente">${gente()}</div></div><div class="card" id="plac">${placar()}</div>`;
   m.innerHTML = h;
@@ -292,7 +321,7 @@ function mock(tool, i) {
     const v = { code: s.code, nome: s.nome, rodada: s.rodada, fase: s.fase, palavra: s.palavra, placar: s.placar, enviaram: s.defs.map(d => d.nome), votaram: Object.keys(s.votos), jogadores: Object.values(s.jogadores), avv: s.avv };
     if (nome) { const mm = s.defs.find(d => d.nome.toLowerCase() === nome.toLowerCase()); v.meu = mm ? { id: mm.id, txt: mm.txt } : null; v.meuVoto = s.votos[nome] || null; }
     if (s.fase === 'votacao' || s.fase === 'resultado') v.opcoes = s.ordem.map(id => ({ id, txt: id === 'R' ? s.real : (s.defs.find(d => d.id === id) || {}).txt }));
-    if (s.fase === 'resultado' || tudo) { const cont = {}; Object.values(s.votos).forEach(id => cont[id] = (cont[id] || 0) + 1); v.resultado = { real: s.real, votos: cont, autores: Object.fromEntries(s.defs.map(d => [d.id, d.nome])) }; }
+    if (s.fase === 'resultado' || tudo) { const cont = {}; Object.values(s.votos).forEach(id => cont[id] = (cont[id] || 0) + 1); v.resultado = { real: s.real, votos: cont, autores: Object.fromEntries(s.defs.map(d => [d.id, d.nome])), quem: s.votos }; }
     if (tudo) v.defs = s.defs;
     return JSON.parse(JSON.stringify(v));
   }
