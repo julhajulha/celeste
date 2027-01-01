@@ -639,7 +639,8 @@ function dicPontua_(sala) {
     const id = sala.votos[nome]; if (!(nome in p)) p[nome] = 0;
     if (id === "R") p[nome] += 2;
     else { const d = sala.defs.find(x => x.id === id); if (d && d.nome !== nome) p[d.nome] = (p[d.nome] || 0) + 1; }
-  });
+  });  // ninguém achou a verdadeira: quem comandou ganha 3
+  const vs = Object.values(sala.votos); if (vs.length && vs.indexOf("R") < 0 && sala.mestreRodada) p[sala.mestreRodada] = (p[sala.mestreRodada] || 0) + 3;
 }
 function dicIgual_(a, b) { return String(a || "").toLowerCase() === String(b || "").toLowerCase(); }
 function dicProximo_(sala) { const r = sala.roda || []; if (!r.length) return ""; const k = r.findIndex(n => dicIgual_(n, sala.mestre)); return r[(k + 1) % r.length]; }

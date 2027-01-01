@@ -46,6 +46,7 @@ function pontosRodada() {
   const r = est.resultado || {}, quem = r.quem || {}, aut = r.autores || {}, p = {};
   Object.values(aut).forEach(n => p[n] = p[n] || 0);
   Object.entries(quem).forEach(([v, id]) => { p[v] = p[v] || 0; if (id === 'R') p[v] += 2; else { const a = aut[id]; if (a && a.toLowerCase() !== v.toLowerCase()) p[a] = (p[a] || 0) + 1; } });
+  const vs = Object.values(quem); if (vs.length && !vs.includes('R') && est.mestreRodada) p[est.mestreRodada] = (p[est.mestreRodada] || 0) + 3;
   return p;
 }
 function mini(n) { return `<span class="mini">${av(n)}<span>${esc(n)}</span></span>`; }
@@ -64,7 +65,7 @@ function pontosLista() { const p = Object.entries(pontosRodada()).sort((a, b) =>
 function inicio() {
   para(); est = null; cab('Dicionário', 'o jogo das definições');
   m.innerHTML = `<div class="hub"><button class="pri" id="bcriar"><span>✦</span>Criar jogo</button><button id="bpart"><span>➜</span>Participar</button><button id="bhist"><span>☰</span>Histórico</button></div>
-  <p class="note" style="margin-top:18px">A cada rodada uma pessoa da roda escolhe a palavra e comanda; a vez passa no sentido anti-horário. As outras inventa uma definição no próprio celular, e todo mundo tenta achar a verdadeira. Acertar vale 2 pontos; cada pessoa que cai na sua definição inventada vale 1.</p>`;
+  <p class="note" style="margin-top:18px">A cada rodada uma pessoa da roda escolhe a palavra e comanda; a vez passa no sentido anti-horário. As outras inventa uma definição no próprio celular, e todo mundo tenta achar a verdadeira. Acertar vale 2 pontos; cada pessoa que cai na sua definição inventada vale 1; se ninguém acertar, quem comandou ganha 3.</p>`;
   $('bcriar').onclick = () => ir('criar'); $('bpart').onclick = () => ir('participar'); $('bhist').onclick = () => ir('historico');
 }
 
@@ -189,7 +190,7 @@ function tela() {
   let h = `<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:none">${av(eu.nome)}</div><div style="flex:1"><b>${esc(eu.nome)}</b><br><button class="lnk" id="trocar" style="min-height:28px;font-size:14px">trocar nome ou foto</button></div><button class="lnk" id="volta" style="font-size:14px">início</button></div></div>`;
   // resultado da rodada que acabou
   if (f === 'resultado') {
-    if (igual(eu.nome, est.mestreRodada)) h += `<div class="card"><p class="note" style="margin:0;text-align:center">Resultado de</p><div class="word">${esc(est.palavra)}</div>${pontosLista()}</div><div class="card"><h3>Quem votou em quem</h3>${resumo()}</div>`;
+    if (igual(eu.nome, est.mestreRodada)) h += `<div class="card"><p class="note" style="margin:0;text-align:center">Resultado de</p><div class="word">${esc(est.palavra)}</div>${Object.values((est.resultado || {}).quem || {}).length && !Object.values(est.resultado.quem).includes('R') ? '<p style="text-align:center;margin:0 0 8px"><b>Ninguém achou a verdadeira: você ganhou +3!</b></p>' : ''}${pontosLista()}</div><div class="card"><h3>Quem votou em quem</h3>${resumo()}</div>`;
     else {
       const r = est.resultado || {}, quem = r.quem || {}, pts = pontosRodada(), k = Object.keys(pts).find(n => igual(n, eu.nome)), meus = k ? pts[k] : 0;
       const vk = Object.keys(quem).find(n => igual(n, eu.nome)), caiu = est.meu ? Object.keys(quem).filter(v => quem[v] === est.meu.id).length : 0;
@@ -299,7 +300,7 @@ function mock(tool, i) {
   const db = ls.get('dicdemo_db', {}), salva = () => ls.set('dicdemo_db', db);
   const ig = (x, y) => String(x || '').toLowerCase() === String(y || '').toLowerCase();
   const prox = s => { const k = s.roda.findIndex(n => ig(n, s.mestre)); return s.roda[(k + 1) % s.roda.length]; };
-  const pontua = s => { s.defs.forEach(d => { if (!(d.nome in s.placar)) s.placar[d.nome] = 0; }); Object.entries(s.votos).forEach(([n, id]) => { if (!(n in s.placar)) s.placar[n] = 0; if (id === 'R') s.placar[n] += 2; else { const d = s.defs.find(x => x.id === id); if (d && d.nome !== n) s.placar[d.nome] = (s.placar[d.nome] || 0) + 1; } }); };
+  const pontua = s => { s.defs.forEach(d => { if (!(d.nome in s.placar)) s.placar[d.nome] = 0; }); Object.entries(s.votos).forEach(([n, id]) => { if (!(n in s.placar)) s.placar[n] = 0; if (id === 'R') s.placar[n] += 2; else { const d = s.defs.find(x => x.id === id); if (d && d.nome !== n) s.placar[d.nome] = (s.placar[d.nome] || 0) + 1; } }); const vs = Object.values(s.votos); if (vs.length && !vs.includes('R') && s.mestreRodada) s.placar[s.mestreRodada] = (s.placar[s.mestreRodada] || 0) + 3; };
   const nova = (s, w) => { s.t = Date.now(); s.mestreRodada = s.mestre; s.rodada++; s.fase = 'escrita'; s.palavra = w.palavra; s.real = w.def; s.defs = []; s.votos = {}; s.ordem = []; s.palavras.push(w.palavra); };
   if (tool === 'dic_criar') { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let k = 0; k < 4; k++) c += L[Math.floor(Math.random() * L.length)]; db[c] = { code: c, nome: i.nome, chave: 'demo' + c, criado: Date.now(), atualizado: Date.now(), foto: i.foto, roda: [], mestre: '', mestreRodada: '', toks: {}, rodada: 0, fase: 'espera', palavra: '', real: '', defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: 1, palavras: [], fotos: {}, t: Date.now() }; salva(); return Object.assign(visao(db[c], null, true), { chave: 'demo' + c }); }
   if (tool === 'dic_hist') return (i.codes || []).filter(c => db[c]).map(c => { const s = db[c]; return { code: c, nome: s.nome, foto: s.foto, atualizado: s.atualizado, rodada: s.rodada, placar: s.placar, palavras: s.palavras }; });
