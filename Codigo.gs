@@ -38,6 +38,7 @@ function doPost(e) {
     const req = JSON.parse(e.postData.contents || "{}");
     if (req.tool === "ervas_pub") { const d = ervasDados(); delete d.url; out = { ok: true, payload: d }; }
     else if (req.tool === "exame_upload") { out = { ok: true, payload: exameUpload(req) }; }
+    else if (["dic_ver", "dic_enviar", "dic_votar", "dic_entrar", "dic_fotos"].indexOf(req.tool) >= 0) { out = { ok: true, payload: dicPublico(req.tool, req.input || {}) }; }
     else {
     const cache = CacheService.getScriptCache(), erros = Number(cache.get("erros") || 0);
     if (erros >= 5) throw new Error("Muitas tentativas. Espera 15 minutos.");
@@ -52,6 +53,7 @@ function doPost(e) {
 
 function rodar(tool, i) {
   if (tool === "ping") return { ok: true };
+  if (/^dic_/.test(tool)) return dicComando(tool, i);
   if (tool === "reg_ler") return regLer();
   if (tool === "reg_salvar") return regSalvar(i);
   if (tool === "reg_apagar") return regApagar(i);
@@ -536,4 +538,118 @@ function audioSalvar(i) {
   const nome = String(i.nome || "SONHO.m4a").replace(/[\\/:*?"<>|]/g, "").slice(0, 150);
   const f = DriveApp.getFolderById(SONHOS_PASTA).createFile(Utilities.newBlob(Utilities.base64Decode(i.b64), i.mime || "audio/mp4", nome));
   return { url: f.getUrl(), id: f.getId() };
+}
+
+
+// ================= JOGOS: Dicionário =================
+// Palavras do Dicionário Aberto (dicionario-aberto.net, licença aberta).
+// As salas ficam guardadas por 6 horas na memória do script.
+const DIC_API = "https://api.dicionario-aberto.net";
+function dicGet_(path) {
+  const r = UrlFetchApp.fetch(DIC_API + path, { muteHttpExceptions: true, headers: { "User-Agent": "Celeste" } });
+  if (r.getResponseCode() !== 200) return null;
+  try { return JSON.parse(r.getContentText()); } catch (e) { return null; }
+}
+function dicLimpa_(h) { return String(h || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/^[\s;,.]+/, "").trim(); }
+function dicDef_(w) {
+  const j = dicGet_("/word/" + encodeURIComponent(w));
+  if (!j || !j.length) return null;
+  for (const e of j) {
+    const m = String(e.xml || "").match(/<def>([\s\S]*?)<\/def>/);
+    if (m) { const d = dicLimpa_(m[1]); if (d) return d; }
+  }
+  return null;
+}
+function dicBoa_(d) { return d && d.length >= 12 && !/^(V\.|O mesmo que|Pl\. de|Fem\. de)/i.test(d); }
+function dicRand(n) {
+  n = Math.min(Math.max(+n || 5, 1), 8);
+  const out = [], vistos = {};
+  for (let t = 0; t < n * 4 && out.length < n; t++) {
+    const r = dicGet_("/random"); if (!r || !r.word || vistos[r.word]) continue; vistos[r.word] = 1;
+    if (/[\s.-]/.test(r.word)) continue;
+    const d = dicDef_(r.word); if (dicBoa_(d)) out.push({ palavra: r.word, def: d.slice(0, 400) });
+  }
+  return out;
+}
+function dicBusca(q) {
+  q = String(q || "").trim().toLowerCase(); if (!q) return [];
+  const j = dicGet_("/prefix/" + encodeURIComponent(q)) || [];
+  return j.slice(0, 60).map(e => ({ palavra: e.word, def: dicLimpa_(e.preview).replace(/^(adj|m|f|v|adv|t|i|p)\.[^;]*;\s*/i, "").slice(0, 400), classe: (dicLimpa_(e.preview).match(/^[^;]*;/) || [""])[0] })).filter(x => x.def);
+}
+function dicSala_(s) { const v = CacheService.getScriptCache().get("dic_" + String(s || "").toUpperCase()); return v ? JSON.parse(v) : null; }
+function dicGuarda_(sala) { CacheService.getScriptCache().put("dic_" + sala.code, JSON.stringify(sala), 21600); return sala; }
+function dicTrava_(f) { const l = LockService.getScriptLock(); l.waitLock(10000); try { return f(); } finally { l.releaseLock(); } }
+function dicEmbaralha_(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function dicNome_(n) { return String(n || "").trim().slice(0, 24); }
+function dicPontua_(sala) {
+  const p = sala.placar; const real = "R";
+  sala.defs.forEach(d => { if (!(d.nome in p)) p[d.nome] = 0; });
+  Object.keys(sala.votos).forEach(nome => {
+    const id = sala.votos[nome]; if (!(nome in p)) p[nome] = 0;
+    if (id === real) p[nome] += 2;
+    else { const d = sala.defs.find(x => x.id === id); if (d && d.nome !== nome) p[d.nome] = (p[d.nome] || 0) + 1; }
+  });
+}
+function dicVisao_(sala, nome, tudo) {
+  const v = { code: sala.code, rodada: sala.rodada, fase: sala.fase, palavra: sala.palavra, placar: sala.placar,
+    enviaram: sala.defs.map(d => d.nome), votaram: Object.keys(sala.votos), jogadores: Object.values(sala.jogadores || {}), avv: sala.avv || 0 };
+  if (nome) { const m = sala.defs.find(d => d.nome.toLowerCase() === nome.toLowerCase()); v.meu = m ? { id: m.id, txt: m.txt } : null; v.meuVoto = sala.votos[Object.keys(sala.votos).find(x => x.toLowerCase() === nome.toLowerCase())] || null; }
+  if (sala.fase !== "escrita") v.opcoes = sala.ordem.map(id => ({ id, txt: id === "R" ? sala.real : (sala.defs.find(d => d.id === id) || {}).txt }));
+  if (sala.fase === "resultado" || tudo) {
+    const cont = {}; Object.values(sala.votos).forEach(id => cont[id] = (cont[id] || 0) + 1);
+    v.resultado = { real: sala.real, votos: cont, autores: Object.fromEntries(sala.defs.map(d => [d.id, d.nome])), quem: sala.votos };
+  }
+  if (tudo) v.defs = sala.defs;
+  return v;
+}
+function dicJogador_(sala, nome, cor, foto) {
+  sala.jogadores = sala.jogadores || {}; const k = nome.toLowerCase(), j = sala.jogadores[k] || { nome, cor: "#d4651c", f: false };
+  j.nome = nome; if (/^#[0-9a-f]{6}$/i.test(String(cor || ""))) j.cor = cor;
+  if (foto && /^data:image\/(jpeg|png|webp);base64,/.test(foto) && foto.length < 90000) { CacheService.getScriptCache().put("dicav_" + sala.code + "_" + k, foto, 21600); j.f = true; sala.avv = (sala.avv || 0) + 1; }
+  sala.jogadores[k] = j;
+}
+function dicPublico(tool, i) {
+  const s = String(i.s || "").toUpperCase(), nome = dicNome_(i.nome);
+  if (tool === "dic_ver") { const sala = dicSala_(s); if (!sala) throw new Error("Sala não encontrada. Confira o link com quem está comandando."); return dicVisao_(sala, nome, false); }
+  if (tool === "dic_fotos") { const sala = dicSala_(s); if (!sala) throw new Error("Sala não encontrada."); const c = CacheService.getScriptCache(), ks = Object.keys(sala.jogadores || {}).filter(k => sala.jogadores[k].f), got = ks.length ? c.getAll(ks.map(k => "dicav_" + s + "_" + k)) : {}; const out = {}; ks.forEach(k => { const v = got["dicav_" + s + "_" + k]; if (v) out[sala.jogadores[k].nome] = v; }); return out; }
+  if (!nome) throw new Error("Escreve seu nome.");
+  return dicTrava_(() => {
+    const sala = dicSala_(s); if (!sala) throw new Error("Sala não encontrada.");
+    if (tool === "dic_entrar") { dicJogador_(sala, nome, i.cor, i.foto); }
+    else if (tool === "dic_enviar") {
+      if (sala.fase !== "escrita") throw new Error("As definições já foram fechadas.");
+      const txt = String(i.txt || "").trim().slice(0, 400); if (!txt) throw new Error("Escreve a definição.");
+      const d = sala.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase());
+      if (d) d.txt = txt; else sala.defs.push({ id: "d" + (sala.prox++), nome, txt });
+    } else if (tool === "dic_votar") {
+      if (sala.fase !== "votacao") throw new Error("A votação não está aberta.");
+      const meu = sala.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase());
+      if (meu && meu.id === i.id) throw new Error("Não vale votar na sua.");
+      if (!sala.ordem.includes(i.id)) throw new Error("Opção inválida.");
+      const k = Object.keys(sala.votos).find(x => x.toLowerCase() === nome.toLowerCase()) || nome; sala.votos[k] = i.id;
+    }
+    dicGuarda_(sala); return dicVisao_(sala, nome, false);
+  });
+}
+function dicComando(tool, i) {
+  if (tool === "dic_rand") return dicRand(i.n);
+  if (tool === "dic_busca") return dicBusca(i.q);
+  if (tool === "dic_criar") {
+    const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c; do { c = ""; for (let k = 0; k < 4; k++) c += L[Math.floor(Math.random() * L.length)]; } while (dicSala_(c));
+    return dicVisao_(dicGuarda_({ code: c, rodada: 1, fase: "escrita", palavra: String(i.palavra || ""), real: String(i.def || ""), defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: 0 }), null, true);
+  }
+  return dicTrava_(() => {
+    const sala = dicSala_(i.s); if (!sala) throw new Error("Sala não encontrada (elas duram 6 horas).");
+    if (tool === "dic_estado") return dicVisao_(sala, null, true);
+    if (tool === "dic_add") { const nome = dicNome_(i.nome), txt = String(i.txt || "").trim().slice(0, 400); if (!nome || !txt) throw new Error("Falta nome ou definição."); if (!(sala.jogadores || {})[nome.toLowerCase()]) dicJogador_(sala, nome, i.cor, null); const d = sala.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase()); if (d) d.txt = txt; else sala.defs.push({ id: "d" + (sala.prox++), nome, txt }); }
+    if (tool === "dic_tirar") { sala.defs = sala.defs.filter(d => d.id !== i.id); }
+    if (tool === "dic_fase") {
+      if (i.fase === "votacao") { sala.ordem = dicEmbaralha_(sala.defs.map(d => d.id).concat(["R"])); sala.votos = {}; sala.fase = "votacao"; }
+      else if (i.fase === "resultado" && sala.fase === "votacao") { dicPontua_(sala); sala.fase = "resultado"; }
+      else if (i.fase === "escrita") { sala.fase = "escrita"; sala.votos = {}; }
+    }
+    if (tool === "dic_nova") { sala.rodada++; sala.fase = "escrita"; sala.palavra = String(i.palavra || ""); sala.real = String(i.def || ""); sala.defs = []; sala.votos = {}; sala.ordem = []; }
+    if (tool === "dic_zerar") { sala.placar = {}; }
+    dicGuarda_(sala); return dicVisao_(sala, null, true);
+  });
 }
