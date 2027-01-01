@@ -560,6 +560,29 @@ function dicDef_(w) {
   }
   return null;
 }
+function dicEntrada_(j) {
+  if (!j || !j.length) return null;
+  for (const e of j) {
+    const x = String(e.xml || ""), m = x.match(/<def>([\s\S]*?)<\/def>/);
+    if (m) { const d = dicLimpa_(m[1]); if (d) { const g = x.match(/<gramGrp>([\s\S]*?)<\/gramGrp>/); return { def: d.slice(0, 500), classe: g ? dicLimpa_(g[1]) : "" }; } }
+  }
+  return null;
+}
+// Livro: palavras em ordem alfabética a partir de uma palavra (ou id), com as definições.
+function dicLivro(i) {
+  const n = 39; let ini;
+  if (i.id != null) ini = +i.id;
+  else { const b = dicGet_("/browse/" + encodeURIComponent(String(i.de || "a").toLowerCase())); if (!b) return { itens: [] }; ini = +b.cid; }
+  if (i.dir === -1) ini = Math.max(1, ini - n);
+  const centros = [ini + 6, ini + 19, ini + 32];
+  const rs = UrlFetchApp.fetchAll(centros.map(c => ({ url: DIC_API + "/browse/" + c, muteHttpExceptions: true })));
+  const mapa = {};
+  rs.forEach(r => { try { (JSON.parse(r.getContentText()).words || []).forEach(w => { if (w.id >= ini && w.id < ini + n) mapa[w.id] = w.word; }); } catch (e) {} });
+  const ids = Object.keys(mapa).map(Number).sort((a, b) => a - b);
+  const ws = UrlFetchApp.fetchAll(ids.map(id => ({ url: DIC_API + "/word/" + encodeURIComponent(mapa[id]), muteHttpExceptions: true })));
+  const itens = ids.map((id, k) => { let e = null; try { e = dicEntrada_(JSON.parse(ws[k].getContentText())); } catch (x) {} return { id, palavra: mapa[id], def: e ? e.def : "", classe: e ? e.classe : "" }; }).filter(x => x.def);
+  return { itens, ini, fim: ini + n };
+}
 function dicBoa_(d) { return d && d.length >= 12 && !/^(V\.|O mesmo que|Pl\. de|Fem\. de)/i.test(d); }
 function dicRand(n) {
   n = Math.min(Math.max(+n || 5, 1), 8);
@@ -634,6 +657,7 @@ function dicPublico(tool, i) {
 function dicComando(tool, i) {
   if (tool === "dic_rand") return dicRand(i.n);
   if (tool === "dic_busca") return dicBusca(i.q);
+  if (tool === "dic_livro") return dicLivro(i);
   if (tool === "dic_criar") {
     const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c; do { c = ""; for (let k = 0; k < 4; k++) c += L[Math.floor(Math.random() * L.length)]; } while (dicSala_(c));
     return dicVisao_(dicGuarda_({ code: c, rodada: 1, fase: "escrita", palavra: String(i.palavra || ""), real: String(i.def || ""), defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: 0 }), null, true);
