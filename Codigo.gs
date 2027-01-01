@@ -603,7 +603,7 @@ function dicAba_(nome, cab) { const ss = SpreadsheetApp.getActiveSpreadsheet(); 
 function dicLinha_(sh, col, val) { const n = sh.getLastRow(); if (n < 2) return 0; const v = sh.getRange(2, col, n - 1, 1).getValues(); for (let k = 0; k < v.length; k++) if (String(v[k][0]) === val) return k + 2; return 0; }
 function dicGravaPlanilha_(sala) {
   const sh = dicAba_("JOGOS", ["codigo", "nome", "chave", "criado", "atualizado", "foto", "dados"]);
-  const dados = JSON.stringify({ rodada: sala.rodada, placar: sala.placar, palavras: sala.palavras || [], jogadores: Object.values(sala.jogadores || {}).map(j => ({ nome: j.nome, cor: j.cor, f: j.f })) });
+  const dados = JSON.stringify({ rodada: sala.rodada, placar: sala.placar, roda: sala.roda || [], mestre: sala.mestre || "", toks: sala.toks || {}, palavras: sala.palavras || [], jogadores: Object.values(sala.jogadores || {}).map(j => ({ nome: j.nome, cor: j.cor, f: j.f })) });
   const r = dicLinha_(sh, 1, sala.code), foto = CacheService.getScriptCache().get("dicgf_" + sala.code) || "";
   const linha = [sala.code, sala.nome, sala.chave, sala.criado, new Date(), foto, dados];
   if (r) sh.getRange(r, 1, 1, 7).setValues([linha]); else sh.appendRow(linha);
@@ -624,7 +624,7 @@ function dicSala_(s) {
   if (L[5]) c.put("dicgf_" + s, L[5], 21600);
   const sj = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("JOGADORES");
   if (sj && sj.getLastRow() >= 2) sj.getRange(2, 1, sj.getLastRow() - 1, 3).getValues().forEach(x => { if (x[0] === s && x[2]) c.put("dicav_" + s + "_" + x[1], x[2], 21600); });
-  const sala = { code: s, nome: L[1], chave: L[2], criado: L[3], rodada: d.rodada || 0, fase: "espera", palavra: "", real: "", defs: [], votos: {}, placar: d.placar || {}, ordem: [], prox: 1, jogadores: jog, avv: 1, palavras: d.palavras || [] };
+  const sala = { code: s, nome: L[1], chave: L[2], criado: L[3], roda: d.roda || [], mestre: d.mestre || "", mestreRodada: "", toks: d.toks || {}, rodada: d.rodada || 0, fase: "espera", palavra: "", real: "", defs: [], votos: {}, placar: d.placar || {}, ordem: [], prox: 1, jogadores: jog, avv: 1, palavras: d.palavras || [] };
   c.put("dic_" + s, JSON.stringify(sala), 21600); return sala;
 }
 function dicGuarda_(sala, planilha) { CacheService.getScriptCache().put("dic_" + sala.code, JSON.stringify(sala), 21600); if (planilha) dicGravaPlanilha_(sala); return sala; }
@@ -641,8 +641,10 @@ function dicPontua_(sala) {
     else { const d = sala.defs.find(x => x.id === id); if (d && d.nome !== nome) p[d.nome] = (p[d.nome] || 0) + 1; }
   });
 }
+function dicIgual_(a, b) { return String(a || "").toLowerCase() === String(b || "").toLowerCase(); }
+function dicProximo_(sala) { const r = sala.roda || []; if (!r.length) return ""; const k = r.findIndex(n => dicIgual_(n, sala.mestre)); return r[(k + 1) % r.length]; }
 function dicVisao_(sala, nome, tudo) {
-  const v = { code: sala.code, nome: sala.nome, rodada: sala.rodada, fase: sala.fase, palavra: sala.palavra, placar: sala.placar,
+  const v = { code: sala.code, nome: sala.nome, roda: sala.roda || [], mestre: sala.mestre || "", mestreRodada: sala.mestreRodada || "", rodada: sala.rodada, fase: sala.fase, palavra: sala.palavra, placar: sala.placar,
     enviaram: sala.defs.map(d => d.nome), votaram: Object.keys(sala.votos), jogadores: Object.values(sala.jogadores || {}), avv: sala.avv || 0 };
   if (nome) { const m = sala.defs.find(d => d.nome.toLowerCase() === nome.toLowerCase()); v.meu = m ? { id: m.id, txt: m.txt } : null; v.meuVoto = sala.votos[Object.keys(sala.votos).find(x => x.toLowerCase() === nome.toLowerCase())] || null; }
   if (sala.fase === "votacao" || sala.fase === "resultado") v.opcoes = sala.ordem.map(id => ({ id, txt: id === "R" ? sala.real : (sala.defs.find(d => d.id === id) || {}).txt }));
@@ -655,6 +657,7 @@ function dicVisao_(sala, nome, tudo) {
 }
 function dicJogador_(sala, nome, cor, foto) {
   sala.jogadores = sala.jogadores || {}; const k = nome.toLowerCase(), j = sala.jogadores[k] || { nome, cor: "#d4651c", f: false };
+  sala.roda = sala.roda || [];
   j.nome = nome; if (/^#[0-9a-f]{6}$/i.test(String(cor || ""))) j.cor = cor;
   if (dicFotoOk_(foto)) { CacheService.getScriptCache().put("dicav_" + sala.code + "_" + k, foto, 21600); dicGravaFoto_(sala.code, k, foto); j.f = true; sala.avv = (sala.avv || 0) + 1; }
   sala.jogadores[k] = j;
@@ -669,7 +672,7 @@ function dicPublico(tool, i) {
     const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c; do { c = ""; for (let k = 0; k < 4; k++) c += L[Math.floor(Math.random() * L.length)]; } while (dicSala_(c));
     const chave = Utilities.getUuid().replace(/-/g, "").slice(0, 16);
     if (dicFotoOk_(i.foto)) CacheService.getScriptCache().put("dicgf_" + c, i.foto, 21600);
-    const sala = dicGuarda_({ code: c, nome, chave, criado: new Date(), rodada: 0, fase: "espera", palavra: "", real: "", defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: dicFotoOk_(i.foto) ? 1 : 0, palavras: [] }, true);
+    const sala = dicGuarda_({ code: c, nome, chave, criado: new Date(), roda: [], mestre: "", mestreRodada: "", toks: {}, rodada: 0, fase: "espera", palavra: "", real: "", defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: dicFotoOk_(i.foto) ? 1 : 0, palavras: [] }, true);
     const v = dicVisao_(sala, null, true); v.chave = chave; return v;
   }
   if (tool === "dic_hist") {
@@ -678,7 +681,7 @@ function dicPublico(tool, i) {
     return sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().filter(L => quer.indexOf(String(L[0])) >= 0).map(L => { const d = JSON.parse(L[6] || "{}"); return { code: L[0], nome: L[1], criado: L[3], atualizado: L[4], foto: L[5], rodada: d.rodada || 0, placar: d.placar || {}, palavras: d.palavras || [], jogadores: d.jogadores || [] }; });
   }
   const s = String(i.s || "").toUpperCase(), nome = dicNome_(i.nome);
-  if (tool === "dic_ver") { const sala = dicSala_(s); if (!sala) throw new Error("Grupo não encontrado. Confira o código ou o link."); return dicVisao_(sala, nome, false); }
+  if (tool === "dic_ver") { const sala = dicSala_(s); if (!sala) throw new Error("Grupo não encontrado. Confira o código ou o link."); const ok = nome && (sala.toks || {})[nome.toLowerCase()] === String(i.tok || ""); return dicVisao_(sala, nome, ok && (dicIgual_(nome, sala.mestreRodada) || dicIgual_(nome, sala.mestre))); }
   if (tool === "dic_fotos") {
     const sala = dicSala_(s); if (!sala) throw new Error("Grupo não encontrado.");
     const c = CacheService.getScriptCache(), ks = Object.keys(sala.jogadores || {}).filter(k => sala.jogadores[k].f), got = c.getAll(ks.map(k => "dicav_" + s + "_" + k).concat(["dicgf_" + s])), out = {};
@@ -688,25 +691,40 @@ function dicPublico(tool, i) {
   return dicTrava_(() => {
     const sala = dicSala_(s); if (!sala) throw new Error("Grupo não encontrado.");
     // comandos de quem criou o grupo
-    if (/^dic_(estado|add|tirar|fase|nova|zerar)$/.test(tool)) {
-      if (String(i.chave || "") !== sala.chave) throw new Error("Só quem criou o grupo pode comandar.");
+    if (/^dic_(estado|add|tirar|fase|nova|zerar|roda|pular)$/.test(tool)) {
+      const dono = String(i.chave || "") === sala.chave, tokOk = nome && (sala.toks || {})[nome.toLowerCase()] === String(i.tok || "");
+      const daRodada = tokOk && dicIgual_(nome, sala.mestreRodada), proximo = tokOk && dicIgual_(nome, sala.mestre);
+      if (tool === "dic_nova" ? !(proximo || dono) : /^dic_(roda|zerar)$/.test(tool) ? !dono : tool === "dic_pular" ? !(dono || proximo) : !(daRodada || dono)) throw new Error("Agora quem comanda é " + (tool === "dic_nova" || tool === "dic_pular" ? sala.mestre : sala.mestreRodada) + ".");
       if (tool === "dic_estado") return dicVisao_(sala, null, true);
-      if (tool === "dic_add") { const n = dicNome_(i.nome), txt = String(i.txt || "").trim().slice(0, 400); if (!n || !txt) throw new Error("Falta nome ou definição."); if (!(sala.jogadores || {})[n.toLowerCase()]) dicJogador_(sala, n, i.cor, null); const d = sala.defs.find(x => x.nome.toLowerCase() === n.toLowerCase()); if (d) d.txt = txt; else sala.defs.push({ id: "d" + (sala.prox++), nome: n, txt }); }
+      if (tool === "dic_add") { const n = dicNome_(i.quem), txt = String(i.txt || "").trim().slice(0, 400); if (!n || !txt) throw new Error("Falta nome ou definição."); if (!(sala.jogadores || {})[n.toLowerCase()]) dicJogador_(sala, n, i.cor, null); const d = sala.defs.find(x => x.nome.toLowerCase() === n.toLowerCase()); if (d) d.txt = txt; else sala.defs.push({ id: "d" + (sala.prox++), nome: n, txt }); }
       if (tool === "dic_tirar") sala.defs = sala.defs.filter(d => d.id !== i.id);
       if (tool === "dic_fase") {
         if (i.fase === "votacao" && sala.fase === "escrita") { sala.ordem = dicEmbaralha_(sala.defs.map(d => d.id).concat(["R"])); sala.votos = {}; sala.fase = "votacao"; }
-        else if (i.fase === "resultado" && sala.fase === "votacao") { dicPontua_(sala); sala.fase = "resultado"; }
+        else if (i.fase === "resultado" && sala.fase === "votacao") { dicPontua_(sala); sala.fase = "resultado"; sala.mestre = dicProximo_(sala); }
         else if (i.fase === "escrita" && sala.fase === "votacao") { sala.fase = "escrita"; sala.votos = {}; }
       }
-      if (tool === "dic_nova") { sala.rodada++; sala.fase = "escrita"; sala.palavra = String(i.palavra || ""); sala.real = String(i.def || ""); sala.defs = []; sala.votos = {}; sala.ordem = []; sala.palavras = (sala.palavras || []).concat([sala.palavra]).slice(-200); }
+      if (tool === "dic_nova") { sala.mestreRodada = sala.mestre; sala.rodada++; sala.fase = "escrita"; sala.palavra = String(i.palavra || ""); sala.real = String(i.def || ""); sala.defs = []; sala.votos = {}; sala.ordem = []; sala.palavras = (sala.palavras || []).concat([sala.palavra]).slice(-200); }
       if (tool === "dic_zerar") sala.placar = {};
+      if (tool === "dic_roda") { const nova = (i.ordem || []).filter(n => (sala.roda || []).some(x => x === n)); if (nova.length === (sala.roda || []).length) sala.roda = nova; }
+      if (tool === "dic_pular" && (sala.fase === "espera" || sala.fase === "resultado")) sala.mestre = dicProximo_(sala);
       dicGuarda_(sala, tool !== "dic_add" && tool !== "dic_tirar"); return dicVisao_(sala, null, true);
     }
     // jogadas de quem participa
     if (!nome) throw new Error("Escreve seu nome.");
-    if (tool === "dic_entrar") { dicJogador_(sala, nome, i.cor, i.foto); dicGuarda_(sala, true); return dicVisao_(sala, nome, false); }
+    if (tool === "dic_entrar") {
+      // cada celular recebe um segredo (tok) pra ninguém se passar por outra pessoa com o mesmo nome
+      sala.toks = sala.toks || {}; const k = nome.toLowerCase(), velho = sala.toks[k];
+      if (velho && velho !== String(i.tok || "")) throw new Error("Já tem alguém com esse nome no grupo. Escolha outro.");
+      const tok = velho || Utilities.getUuid().replace(/-/g, "").slice(0, 16); sala.toks[k] = tok;
+      if (i.antigo && !dicIgual_(i.antigo, nome) && sala.toks[String(i.antigo).toLowerCase()] === String(i.tok || "")) { sala.roda = (sala.roda || []).map(n => dicIgual_(n, i.antigo) ? nome : n); if (dicIgual_(sala.mestre, i.antigo)) sala.mestre = nome; delete sala.toks[String(i.antigo).toLowerCase()]; }
+      dicJogador_(sala, nome, i.cor, i.foto);
+      if (!sala.roda.some(n => dicIgual_(n, nome))) sala.roda.push(nome);
+      if (!sala.mestre) sala.mestre = nome;
+      dicGuarda_(sala, true); const v = dicVisao_(sala, nome, false); v.tok = tok; return v;
+    }
     if (tool === "dic_enviar") {
       if (sala.fase !== "escrita") throw new Error("As definições já foram fechadas.");
+      if (dicIgual_(nome, sala.mestreRodada)) throw new Error("Quem comanda a rodada não escreve.");
       const txt = String(i.txt || "").trim().slice(0, 400); if (!txt) throw new Error("Escreve a definição.");
       const d = sala.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase());
       if (d) d.txt = txt; else sala.defs.push({ id: "d" + (sala.prox++), nome, txt });
