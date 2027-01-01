@@ -655,7 +655,7 @@ function n2SortRender(){const r=n2Sortear(),box=document.getElementById('n2sres'
 function n2SortImgDados(){const C=N.comp,r=N.sortRes,lab={},nome=(N2SRC.find(x=>x[0]===N.src)||['',''])[1],nm={ult:'último',jej:'jejum',sob:'subindo',out:'outro'},top=[];C.G.forEach(([g])=>r.pick[g].forEach(k=>{lab[k]=nm[g];top.push(k)}));
   return{top,cnt:{},titulo:'Sorteadora da composição',sub:`${nome} · ${C.G.map(([g])=>`${r.pick[g].length} ${nm[g]}`).join(' · ')}`,ord:'Por grupo: último · jejum · subindo · outros',lab:k=>lab[k]}}
 // ================= JOGOS =================
-function jogosView(){return header('jogos')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div><div class="tiles"><button class="tile c1" data-go="dicionario"><h2>Dicionário</h2></button></div></main>`}
+function jogosView(){return header('jogos')+`<main class="wrap"><div class="bar"><button class="lnk" data-go="">‹ Início</button></div><div class="tiles"><a class="tile c1" href="jogo.html" style="text-decoration:none;color:inherit"><h2>Dicionário</h2></a></div></main>`}
 const D={sala:null,est:null,cand:null,lista:[],titulo:'',busy:false,fotos:{},avv:-1,verDefs:false,t:null};
 const DLINK=()=>location.href.split('#')[0].replace(/index\.html$/,'').replace(/\/?$/,'/')+'jogo.html?s='+(D.sala||'');
 function dAv(nome,ok){const j=((D.est&&D.est.jogadores)||[]).find(x=>x.nome.toLowerCase()===String(nome).toLowerCase())||{cor:'#7a6250'},f=D.fotos[j.nome||nome];return`<span class="dav" style="background-color:${esc(j.cor)};${f?`background-image:url(${f})`:''}">${f?'':esc((String(nome).trim()[0]||'?').toUpperCase())}${ok?'<i>✓</i>':''}</span>`}

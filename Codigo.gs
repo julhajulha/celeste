@@ -38,7 +38,7 @@ function doPost(e) {
     const req = JSON.parse(e.postData.contents || "{}");
     if (req.tool === "ervas_pub") { const d = ervasDados(); delete d.url; out = { ok: true, payload: d }; }
     else if (req.tool === "exame_upload") { out = { ok: true, payload: exameUpload(req) }; }
-    else if (["dic_ver", "dic_enviar", "dic_votar", "dic_entrar", "dic_fotos"].indexOf(req.tool) >= 0) { out = { ok: true, payload: dicPublico(req.tool, req.input || {}) }; }
+    else if (/^dic_/.test(String(req.tool))) { out = { ok: true, payload: dicPublico(req.tool, req.input || {}) }; }
     else {
     const cache = CacheService.getScriptCache(), erros = Number(cache.get("erros") || 0);
     if (erros >= 5) throw new Error("Muitas tentativas. Espera 15 minutos.");
@@ -53,7 +53,6 @@ function doPost(e) {
 
 function rodar(tool, i) {
   if (tool === "ping") return { ok: true };
-  if (/^dic_/.test(tool)) return dicComando(tool, i);
   if (tool === "reg_ler") return regLer();
   if (tool === "reg_salvar") return regSalvar(i);
   if (tool === "reg_apagar") return regApagar(i);
@@ -599,25 +598,54 @@ function dicBusca(q) {
   const j = dicGet_("/prefix/" + encodeURIComponent(q)) || [];
   return j.slice(0, 60).map(e => ({ palavra: e.word, def: dicLimpa_(e.preview).replace(/^(adj|m|f|v|adv|t|i|p)\.[^;]*;\s*/i, "").slice(0, 400), classe: (dicLimpa_(e.preview).match(/^[^;]*;/) || [""])[0] })).filter(x => x.def);
 }
-function dicSala_(s) { const v = CacheService.getScriptCache().get("dic_" + String(s || "").toUpperCase()); return v ? JSON.parse(v) : null; }
-function dicGuarda_(sala) { CacheService.getScriptCache().put("dic_" + sala.code, JSON.stringify(sala), 21600); return sala; }
+// ---- salas: ficam no cache enquanto o jogo roda e são guardadas na planilha (abas JOGOS e JOGADORES) pro histórico ----
+function dicAba_(nome, cab) { const ss = SpreadsheetApp.getActiveSpreadsheet(); let sh = ss.getSheetByName(nome); if (!sh) { sh = ss.insertSheet(nome); sh.appendRow(cab); } return sh; }
+function dicLinha_(sh, col, val) { const n = sh.getLastRow(); if (n < 2) return 0; const v = sh.getRange(2, col, n - 1, 1).getValues(); for (let k = 0; k < v.length; k++) if (String(v[k][0]) === val) return k + 2; return 0; }
+function dicGravaPlanilha_(sala) {
+  const sh = dicAba_("JOGOS", ["codigo", "nome", "chave", "criado", "atualizado", "foto", "dados"]);
+  const dados = JSON.stringify({ rodada: sala.rodada, placar: sala.placar, palavras: sala.palavras || [], jogadores: Object.values(sala.jogadores || {}).map(j => ({ nome: j.nome, cor: j.cor, f: j.f })) });
+  const r = dicLinha_(sh, 1, sala.code), foto = CacheService.getScriptCache().get("dicgf_" + sala.code) || "";
+  const linha = [sala.code, sala.nome, sala.chave, sala.criado, new Date(), foto, dados];
+  if (r) sh.getRange(r, 1, 1, 7).setValues([linha]); else sh.appendRow(linha);
+}
+function dicGravaFoto_(code, k, foto) {
+  const sh = dicAba_("JOGADORES", ["codigo", "jogador", "foto"]), n = sh.getLastRow();
+  if (n >= 2) { const v = sh.getRange(2, 1, n - 1, 2).getValues(); for (let x = 0; x < v.length; x++) if (v[x][0] === code && v[x][1] === k) { sh.getRange(x + 2, 3).setValue(foto); return; } }
+  sh.appendRow([code, k, foto]);
+}
+function dicSala_(s) {
+  s = String(s || "").toUpperCase().replace(/[^A-Z]/g, ""); if (!s) return null;
+  const c = CacheService.getScriptCache(), v = c.get("dic_" + s); if (v) return JSON.parse(v);
+  // o cache passou de 6 horas: reabre o grupo a partir da planilha, esperando a próxima palavra
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("JOGOS"); if (!sh) return null;
+  const r = dicLinha_(sh, 1, s); if (!r) return null;
+  const L = sh.getRange(r, 1, 1, 7).getValues()[0], d = JSON.parse(L[6] || "{}"), jog = {};
+  (d.jogadores || []).forEach(j => jog[j.nome.toLowerCase()] = j);
+  if (L[5]) c.put("dicgf_" + s, L[5], 21600);
+  const sj = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("JOGADORES");
+  if (sj && sj.getLastRow() >= 2) sj.getRange(2, 1, sj.getLastRow() - 1, 3).getValues().forEach(x => { if (x[0] === s && x[2]) c.put("dicav_" + s + "_" + x[1], x[2], 21600); });
+  const sala = { code: s, nome: L[1], chave: L[2], criado: L[3], rodada: d.rodada || 0, fase: "espera", palavra: "", real: "", defs: [], votos: {}, placar: d.placar || {}, ordem: [], prox: 1, jogadores: jog, avv: 1, palavras: d.palavras || [] };
+  c.put("dic_" + s, JSON.stringify(sala), 21600); return sala;
+}
+function dicGuarda_(sala, planilha) { CacheService.getScriptCache().put("dic_" + sala.code, JSON.stringify(sala), 21600); if (planilha) dicGravaPlanilha_(sala); return sala; }
 function dicTrava_(f) { const l = LockService.getScriptLock(); l.waitLock(10000); try { return f(); } finally { l.releaseLock(); } }
 function dicEmbaralha_(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function dicNome_(n) { return String(n || "").trim().slice(0, 24); }
+function dicFotoOk_(f) { return f && /^data:image\/(jpeg|png|webp);base64,/.test(f) && f.length < 45000; }
 function dicPontua_(sala) {
-  const p = sala.placar; const real = "R";
+  const p = sala.placar;
   sala.defs.forEach(d => { if (!(d.nome in p)) p[d.nome] = 0; });
   Object.keys(sala.votos).forEach(nome => {
     const id = sala.votos[nome]; if (!(nome in p)) p[nome] = 0;
-    if (id === real) p[nome] += 2;
+    if (id === "R") p[nome] += 2;
     else { const d = sala.defs.find(x => x.id === id); if (d && d.nome !== nome) p[d.nome] = (p[d.nome] || 0) + 1; }
   });
 }
 function dicVisao_(sala, nome, tudo) {
-  const v = { code: sala.code, rodada: sala.rodada, fase: sala.fase, palavra: sala.palavra, placar: sala.placar,
+  const v = { code: sala.code, nome: sala.nome, rodada: sala.rodada, fase: sala.fase, palavra: sala.palavra, placar: sala.placar,
     enviaram: sala.defs.map(d => d.nome), votaram: Object.keys(sala.votos), jogadores: Object.values(sala.jogadores || {}), avv: sala.avv || 0 };
   if (nome) { const m = sala.defs.find(d => d.nome.toLowerCase() === nome.toLowerCase()); v.meu = m ? { id: m.id, txt: m.txt } : null; v.meuVoto = sala.votos[Object.keys(sala.votos).find(x => x.toLowerCase() === nome.toLowerCase())] || null; }
-  if (sala.fase !== "escrita") v.opcoes = sala.ordem.map(id => ({ id, txt: id === "R" ? sala.real : (sala.defs.find(d => d.id === id) || {}).txt }));
+  if (sala.fase === "votacao" || sala.fase === "resultado") v.opcoes = sala.ordem.map(id => ({ id, txt: id === "R" ? sala.real : (sala.defs.find(d => d.id === id) || {}).txt }));
   if (sala.fase === "resultado" || tudo) {
     const cont = {}; Object.values(sala.votos).forEach(id => cont[id] = (cont[id] || 0) + 1);
     v.resultado = { real: sala.real, votos: cont, autores: Object.fromEntries(sala.defs.map(d => [d.id, d.nome])), quem: sala.votos };
@@ -628,18 +656,56 @@ function dicVisao_(sala, nome, tudo) {
 function dicJogador_(sala, nome, cor, foto) {
   sala.jogadores = sala.jogadores || {}; const k = nome.toLowerCase(), j = sala.jogadores[k] || { nome, cor: "#d4651c", f: false };
   j.nome = nome; if (/^#[0-9a-f]{6}$/i.test(String(cor || ""))) j.cor = cor;
-  if (foto && /^data:image\/(jpeg|png|webp);base64,/.test(foto) && foto.length < 90000) { CacheService.getScriptCache().put("dicav_" + sala.code + "_" + k, foto, 21600); j.f = true; sala.avv = (sala.avv || 0) + 1; }
+  if (dicFotoOk_(foto)) { CacheService.getScriptCache().put("dicav_" + sala.code + "_" + k, foto, 21600); dicGravaFoto_(sala.code, k, foto); j.f = true; sala.avv = (sala.avv || 0) + 1; }
   sala.jogadores[k] = j;
 }
 function dicPublico(tool, i) {
+  // procurar palavras (quem comanda usa)
+  if (tool === "dic_rand") return dicRand(i.n);
+  if (tool === "dic_busca") return dicBusca(i.q);
+  if (tool === "dic_livro") return dicLivro(i);
+  if (tool === "dic_criar") {
+    const nome = String(i.nome || "").trim().slice(0, 40); if (!nome) throw new Error("Dá um nome pro grupo.");
+    const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c; do { c = ""; for (let k = 0; k < 4; k++) c += L[Math.floor(Math.random() * L.length)]; } while (dicSala_(c));
+    const chave = Utilities.getUuid().replace(/-/g, "").slice(0, 16);
+    if (dicFotoOk_(i.foto)) CacheService.getScriptCache().put("dicgf_" + c, i.foto, 21600);
+    const sala = dicGuarda_({ code: c, nome, chave, criado: new Date(), rodada: 0, fase: "espera", palavra: "", real: "", defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: dicFotoOk_(i.foto) ? 1 : 0, palavras: [] }, true);
+    const v = dicVisao_(sala, null, true); v.chave = chave; return v;
+  }
+  if (tool === "dic_hist") {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("JOGOS"); if (!sh || sh.getLastRow() < 2) return [];
+    const quer = (i.codes || []).map(x => String(x).toUpperCase());
+    return sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().filter(L => quer.indexOf(String(L[0])) >= 0).map(L => { const d = JSON.parse(L[6] || "{}"); return { code: L[0], nome: L[1], criado: L[3], atualizado: L[4], foto: L[5], rodada: d.rodada || 0, placar: d.placar || {}, palavras: d.palavras || [], jogadores: d.jogadores || [] }; });
+  }
   const s = String(i.s || "").toUpperCase(), nome = dicNome_(i.nome);
-  if (tool === "dic_ver") { const sala = dicSala_(s); if (!sala) throw new Error("Sala não encontrada. Confira o link com quem está comandando."); return dicVisao_(sala, nome, false); }
-  if (tool === "dic_fotos") { const sala = dicSala_(s); if (!sala) throw new Error("Sala não encontrada."); const c = CacheService.getScriptCache(), ks = Object.keys(sala.jogadores || {}).filter(k => sala.jogadores[k].f), got = ks.length ? c.getAll(ks.map(k => "dicav_" + s + "_" + k)) : {}; const out = {}; ks.forEach(k => { const v = got["dicav_" + s + "_" + k]; if (v) out[sala.jogadores[k].nome] = v; }); return out; }
-  if (!nome) throw new Error("Escreve seu nome.");
+  if (tool === "dic_ver") { const sala = dicSala_(s); if (!sala) throw new Error("Grupo não encontrado. Confira o código ou o link."); return dicVisao_(sala, nome, false); }
+  if (tool === "dic_fotos") {
+    const sala = dicSala_(s); if (!sala) throw new Error("Grupo não encontrado.");
+    const c = CacheService.getScriptCache(), ks = Object.keys(sala.jogadores || {}).filter(k => sala.jogadores[k].f), got = c.getAll(ks.map(k => "dicav_" + s + "_" + k).concat(["dicgf_" + s])), out = {};
+    ks.forEach(k => { const v = got["dicav_" + s + "_" + k]; if (v) out[sala.jogadores[k].nome] = v; });
+    if (got["dicgf_" + s]) out.__grupo = got["dicgf_" + s]; return out;
+  }
   return dicTrava_(() => {
-    const sala = dicSala_(s); if (!sala) throw new Error("Sala não encontrada.");
-    if (tool === "dic_entrar") { dicJogador_(sala, nome, i.cor, i.foto); }
-    else if (tool === "dic_enviar") {
+    const sala = dicSala_(s); if (!sala) throw new Error("Grupo não encontrado.");
+    // comandos de quem criou o grupo
+    if (/^dic_(estado|add|tirar|fase|nova|zerar)$/.test(tool)) {
+      if (String(i.chave || "") !== sala.chave) throw new Error("Só quem criou o grupo pode comandar.");
+      if (tool === "dic_estado") return dicVisao_(sala, null, true);
+      if (tool === "dic_add") { const n = dicNome_(i.nome), txt = String(i.txt || "").trim().slice(0, 400); if (!n || !txt) throw new Error("Falta nome ou definição."); if (!(sala.jogadores || {})[n.toLowerCase()]) dicJogador_(sala, n, i.cor, null); const d = sala.defs.find(x => x.nome.toLowerCase() === n.toLowerCase()); if (d) d.txt = txt; else sala.defs.push({ id: "d" + (sala.prox++), nome: n, txt }); }
+      if (tool === "dic_tirar") sala.defs = sala.defs.filter(d => d.id !== i.id);
+      if (tool === "dic_fase") {
+        if (i.fase === "votacao" && sala.fase === "escrita") { sala.ordem = dicEmbaralha_(sala.defs.map(d => d.id).concat(["R"])); sala.votos = {}; sala.fase = "votacao"; }
+        else if (i.fase === "resultado" && sala.fase === "votacao") { dicPontua_(sala); sala.fase = "resultado"; }
+        else if (i.fase === "escrita" && sala.fase === "votacao") { sala.fase = "escrita"; sala.votos = {}; }
+      }
+      if (tool === "dic_nova") { sala.rodada++; sala.fase = "escrita"; sala.palavra = String(i.palavra || ""); sala.real = String(i.def || ""); sala.defs = []; sala.votos = {}; sala.ordem = []; sala.palavras = (sala.palavras || []).concat([sala.palavra]).slice(-200); }
+      if (tool === "dic_zerar") sala.placar = {};
+      dicGuarda_(sala, tool !== "dic_add" && tool !== "dic_tirar"); return dicVisao_(sala, null, true);
+    }
+    // jogadas de quem participa
+    if (!nome) throw new Error("Escreve seu nome.");
+    if (tool === "dic_entrar") { dicJogador_(sala, nome, i.cor, i.foto); dicGuarda_(sala, true); return dicVisao_(sala, nome, false); }
+    if (tool === "dic_enviar") {
       if (sala.fase !== "escrita") throw new Error("As definições já foram fechadas.");
       const txt = String(i.txt || "").trim().slice(0, 400); if (!txt) throw new Error("Escreve a definição.");
       const d = sala.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase());
@@ -648,32 +714,9 @@ function dicPublico(tool, i) {
       if (sala.fase !== "votacao") throw new Error("A votação não está aberta.");
       const meu = sala.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase());
       if (meu && meu.id === i.id) throw new Error("Não vale votar na sua.");
-      if (!sala.ordem.includes(i.id)) throw new Error("Opção inválida.");
+      if (sala.ordem.indexOf(i.id) < 0) throw new Error("Opção inválida.");
       const k = Object.keys(sala.votos).find(x => x.toLowerCase() === nome.toLowerCase()) || nome; sala.votos[k] = i.id;
-    }
-    dicGuarda_(sala); return dicVisao_(sala, nome, false);
-  });
-}
-function dicComando(tool, i) {
-  if (tool === "dic_rand") return dicRand(i.n);
-  if (tool === "dic_busca") return dicBusca(i.q);
-  if (tool === "dic_livro") return dicLivro(i);
-  if (tool === "dic_criar") {
-    const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c; do { c = ""; for (let k = 0; k < 4; k++) c += L[Math.floor(Math.random() * L.length)]; } while (dicSala_(c));
-    return dicVisao_(dicGuarda_({ code: c, rodada: 1, fase: "escrita", palavra: String(i.palavra || ""), real: String(i.def || ""), defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: 0 }), null, true);
-  }
-  return dicTrava_(() => {
-    const sala = dicSala_(i.s); if (!sala) throw new Error("Sala não encontrada (elas duram 6 horas).");
-    if (tool === "dic_estado") return dicVisao_(sala, null, true);
-    if (tool === "dic_add") { const nome = dicNome_(i.nome), txt = String(i.txt || "").trim().slice(0, 400); if (!nome || !txt) throw new Error("Falta nome ou definição."); if (!(sala.jogadores || {})[nome.toLowerCase()]) dicJogador_(sala, nome, i.cor, null); const d = sala.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase()); if (d) d.txt = txt; else sala.defs.push({ id: "d" + (sala.prox++), nome, txt }); }
-    if (tool === "dic_tirar") { sala.defs = sala.defs.filter(d => d.id !== i.id); }
-    if (tool === "dic_fase") {
-      if (i.fase === "votacao") { sala.ordem = dicEmbaralha_(sala.defs.map(d => d.id).concat(["R"])); sala.votos = {}; sala.fase = "votacao"; }
-      else if (i.fase === "resultado" && sala.fase === "votacao") { dicPontua_(sala); sala.fase = "resultado"; }
-      else if (i.fase === "escrita") { sala.fase = "escrita"; sala.votos = {}; }
-    }
-    if (tool === "dic_nova") { sala.rodada++; sala.fase = "escrita"; sala.palavra = String(i.palavra || ""); sala.real = String(i.def || ""); sala.defs = []; sala.votos = {}; sala.ordem = []; }
-    if (tool === "dic_zerar") { sala.placar = {}; }
-    dicGuarda_(sala); return dicVisao_(sala, null, true);
+    } else throw new Error("Comando desconhecido.");
+    dicGuarda_(sala, false); return dicVisao_(sala, nome, false);
   });
 }

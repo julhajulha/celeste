@@ -1,0 +1,299 @@
+// Dicionário: o jogo das definições. Página pública (não mostra nada do resto do Celeste).
+const API = "https://script.google.com/macros/s/AKfycbzODT3Yz0QUOX5DCH2-wBk-M0ecmqAgoVHxjvNoozqBgKVpi4WomdaQ53U_7dVOwL6G/exec";
+const Q = new URLSearchParams(location.search);
+const DEMO = Q.has('demo');
+const CORES = ['#d4651c', '#b23a2a', '#c0407a', '#7a4cc0', '#2f5fb3', '#1f8a9a', '#25633c', '#7a9a2a', '#c9a44c', '#5a3d2b'];
+const m = document.getElementById('m');
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+const PFX = DEMO ? 'dicdemo_' : 'dic_';
+let est = null, fotos = {}, avv = -1, timer = null, ult = '';
+
+async function api(tool, input) {
+  if (DEMO) { await new Promise(r => setTimeout(r, 250)); return mock(tool, input || {}); }
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ tool, input }) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.erro); return j.payload;
+}
+const link = code => location.origin + location.pathname + '?' + (DEMO ? 'demo&' : '') + 's=' + code;
+const meus = () => ls.get(PFX + 'meus', []);
+function guardaMeu(g) { const l = meus().filter(x => x.code !== g.code); const velho = meus().find(x => x.code === g.code) || {}; l.unshift(Object.assign(velho, g, { quando: Date.now() })); ls.set(PFX + 'meus', l.slice(0, 60)); }
+function cab(t, sub) { $('tit').textContent = t; $('sub').textContent = sub || ''; }
+function para() { clearTimeout(timer); timer = null; }
+function erro(msg) { return `<p class="erro">${esc(msg)}</p>`; }
+
+function av(nome, extra) {
+  const j = (est && est.jogadores || []).find(x => x.nome.toLowerCase() === String(nome).toLowerCase()) || { cor: '#7a6250' }, f = fotos[j.nome || nome];
+  return `<div class="av" style="background-color:${esc(j.cor)};${f ? `background-image:url(${f})` : ''}">${f ? '' : esc(String(nome).trim()[0] || '?').toUpperCase()}${extra || ''}</div>`;
+}
+function gente() {
+  if (!est) return ''; const js = est.jogadores || [];
+  if (!js.length) return '<p class="note" style="margin:0">Ninguém entrou ainda.</p>';
+  return `<div class="gente">${js.map(j => { const n = j.nome.toLowerCase(), ok = est.fase === 'escrita' ? est.enviaram.some(x => x.toLowerCase() === n) : est.fase === 'votacao' ? est.votaram.some(x => x.toLowerCase() === n) : false; return `<div>${av(j.nome, ok ? '<i>✓</i>' : '')}${esc(j.nome)}</div>` }).join('')}</div>`;
+}
+function placar() { const pl = Object.entries(est && est.placar || {}).sort((a, b) => b[1] - a[1]); return pl.length ? `<h3>Placar</h3>${pl.map(([n, p]) => `<div class="pl">${av(n)}<span>${esc(n)}</span><b>${p}</b></div>`).join('')}` : ''; }
+function gfoto(big) { const f = fotos.__grupo; return `<div class="gfoto" style="${f ? `background-image:url(${f})` : ''}">${f ? '' : esc((est && est.nome || '?')[0]).toUpperCase()}</div>`; }
+async function pegaFotos(s) { if (est.avv !== avv) { avv = est.avv; try { Object.assign(fotos, await api('dic_fotos', { s })) } catch (e) { } } }
+function reduzFoto(src, lado, q) { const o = document.createElement('canvas'); o.width = o.height = lado; const x = o.getContext('2d'); const s = Math.max(lado / src.width, lado / src.height), w = src.width * s, h = src.height * s; x.drawImage(src, (lado - w) / 2, (lado - h) / 2, w, h); return o.toDataURL('image/jpeg', q || .72); }
+
+// ============ início ============
+function inicio() {
+  para(); est = null; cab('Dicionário', 'o jogo das definições');
+  m.innerHTML = `<div class="hub"><button class="pri" id="bcriar"><span>✦</span>Criar jogo</button><button id="bpart"><span>➜</span>Participar</button><button id="bhist"><span>☰</span>Histórico</button></div>
+  <p class="note" style="margin-top:18px">Quem cria o grupo escolhe a palavra. Cada pessoa inventa uma definição no próprio celular, e todo mundo tenta achar a verdadeira. Acertar vale 2 pontos; cada pessoa que cai na sua definição inventada vale 1.</p>`;
+  $('bcriar').onclick = () => ir('criar'); $('bpart').onclick = () => ir('participar'); $('bhist').onclick = () => ir('historico');
+}
+
+// ============ criar ============
+function criar() {
+  para(); cab('Criar jogo', 'dê um nome pro grupo'); let foto = null;
+  m.innerHTML = `<button class="lnk" id="volta">‹ voltar</button><div class="card"><label for="gn" style="margin-top:0">Nome do grupo</label><input id="gn" maxlength="40" placeholder="Ex.: Réveillon na fazenda">
+  <label>Foto do grupo <span class="note">(se quiser)</span></label><div class="gfoto big" id="gf">tocar pra escolher</div><input type="file" id="arq" accept="image/*" hidden>
+  <div id="msg"></div><button class="pri" id="ok" style="width:100%;margin-top:14px">Criar o grupo</button></div>`;
+  $('volta').onclick = () => ir('');
+  $('gf').onclick = () => $('arq').click();
+  $('arq').onchange = () => { const f = $('arq').files[0]; if (!f) return; const im = new Image(); im.onload = () => { foto = reduzFoto(im, 240, .75); $('gf').style.backgroundImage = `url(${foto})`; $('gf').textContent = '' }; im.src = URL.createObjectURL(f); };
+  $('ok').onclick = async () => {
+    const nome = $('gn').value.trim(); if (!nome) { $('gn').focus(); return; }
+    const b = $('ok'); b.disabled = true; b.textContent = 'Criando…';
+    try { const g = await api('dic_criar', { nome, foto }); ls.set(PFX + 'cmd_' + g.code, g.chave); guardaMeu({ code: g.code, nome, cmd: true }); fotos = foto ? { __grupo: foto } : {}; avv = g.avv; ir('g=' + g.code); }
+    catch (e) { b.disabled = false; b.textContent = 'Criar o grupo'; $('msg').innerHTML = erro(e.message); }
+  };
+}
+
+// ============ participar ============
+function participar() {
+  para(); cab('Participar', 'entre num grupo');
+  m.innerHTML = `<button class="lnk" id="volta">‹ voltar</button><div class="card"><label for="cod" style="margin-top:0">Código do grupo (ou cole o link)</label><input id="cod" autocapitalize="characters" placeholder="Ex.: KQTR"><div id="msg"></div><button class="pri" id="ok" style="width:100%;margin-top:14px">Entrar</button></div>`;
+  $('volta').onclick = () => ir('');
+  $('ok').onclick = () => { const v = $('cod').value.trim(), mm = v.match(/[?&]s=([A-Za-z]{4})/), c = (mm ? mm[1] : v).toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { $('msg').innerHTML = erro('O código tem 4 letras.'); return; } ir('j=' + c); };
+}
+
+// ============ histórico ============
+async function historico() {
+  para(); cab('Histórico', 'seus grupos neste celular');
+  const l = meus(); m.innerHTML = `<button class="lnk" id="volta">‹ voltar</button><div class="card" id="hl">${l.length ? '<p class="note">Carregando…</p>' : '<p class="note" style="margin:0">Nenhum grupo ainda. Crie um ou participe de um.</p>'}</div>`;
+  $('volta').onclick = () => ir('');
+  if (!l.length) return;
+  let info = []; try { info = await api('dic_hist', { codes: l.map(x => x.code) }) } catch (e) { }
+  const por = Object.fromEntries(info.map(x => [x.code, x]));
+  $('hl').innerHTML = l.map(g => {
+    const i = por[g.code] || {}, pl = Object.entries(i.placar || {}).sort((a, b) => b[1] - a[1]), dt = new Date(i.atualizado || g.quando);
+    return `<div class="hi" data-c="${g.code}" data-cmd="${g.cmd ? 1 : ''}"><div class="gfoto" style="width:52px;height:52px;font-size:22px;${i.foto ? `background-image:url(${i.foto})` : ''}">${i.foto ? '' : esc((i.nome || g.nome || '?')[0]).toUpperCase()}</div><div style="flex:1"><b>${esc(i.nome || g.nome)}</b> <span class="note">${g.cmd ? '· você comanda' : '· você joga'}</span><br><span class="note">${dt.toLocaleDateString('pt-BR')} · ${i.rodada || 0} rodada${i.rodada === 1 ? '' : 's'}${pl.length ? ` · 1º ${esc(pl[0][0])} (${pl[0][1]})` : ''}</span>${(i.palavras || []).length ? `<br><span class="note">Palavras: ${esc(i.palavras.slice(-6).join(', '))}</span>` : ''}</div><span>›</span></div>`;
+  }).join('');
+  m.querySelectorAll('.hi').forEach(d => d.onclick = () => ir((d.dataset.cmd ? 'g=' : 'j=') + d.dataset.c));
+}
+
+// ============ quem comanda ============
+const C = { cand: null, modo: '', livro: null, lista: [], titulo: '', q: '', escolher: false };
+function comandar(code) {
+  para(); est = null; ult = ''; Object.assign(C, { cand: null, modo: '', livro: null, lista: [], titulo: '', q: '', escolher: false });
+  const chave = ls.get(PFX + 'cmd_' + code, null);
+  if (!chave) { ir('j=' + code); return; }
+  m.innerHTML = '<p class="note">Abrindo o grupo…</p>';
+  const ciclo = async () => {
+    para();
+    try {
+      const v = await api('dic_estado', { s: code, chave }); const mudou = JSON.stringify(v) !== JSON.stringify(est); est = v; await pegaFotos(code);
+      if (chaveC() !== ult) telaC(code, chave); else if (mudou) { const g = $('gente'); if (g) g.innerHTML = gente(); const p = $('plac'); if (p) p.innerHTML = placar(); const c = $('cont'); if (c) c.textContent = contTxt(); }
+    } catch (e) { m.innerHTML = `<div class="card">${erro(e.message)}</div>`; }
+    timer = setTimeout(ciclo, 3000);
+  };
+  C.ciclo = ciclo; ciclo();
+}
+const chaveC = () => est ? [est.fase, est.rodada, est.palavra, est.fase === 'escrita' ? est.enviaram.join(',') : '', est.fase === 'votacao' ? est.votaram.length : ''].join('|') : '';
+const contTxt = () => { const n = est.fase === 'escrita' ? est.enviaram.length : est.votaram.length, t = (est.jogadores || []).length; return est.fase === 'escrita' ? `${n} de ${t} já mandaram` : `${n} de ${t} já votaram`; };
+
+function telaC(code, chave) {
+  ult = chaveC(); guardaMeu({ code, nome: est.nome, cmd: true }); cab(est.nome, `grupo ${code}${est.rodada ? ' · rodada ' + est.rodada : ''}`);
+  const f = est.fase, escolhendo = f === 'espera' || (f === 'resultado' && C.escolher);
+  let h = `<button class="lnk" id="volta">‹ início</button>`;
+  if (escolhendo) h += escolha();
+  if (f === 'escrita') {
+    h += `<div class="card"><p class="note" style="margin:0;text-align:center">A palavra é</p><div class="word">${esc(est.palavra)}</div><p style="text-align:center;margin:0"><b id="cont">${contTxt()}</b></p>
+    <details style="margin-top:10px"><summary>ver as que chegaram</summary>${est.defs.map(d => `<div class="pl"><div style="flex:1"><b style="font-size:15px;margin:0">${esc(d.nome)}</b><br><span style="font-size:15px">${esc(d.txt)}</span></div><button data-tirar="${d.id}" style="min-height:36px;font-size:13px">tirar</button></div>`).join('') || '<p class="note">Nenhuma ainda.</p>'}</details>
+    <details><summary>alguém sem celular? escreve aqui</summary><input id="an" placeholder="nome" style="margin-top:8px"><textarea id="at" placeholder="definição inventada" style="margin-top:8px;min-height:80px"></textarea><button id="aok" style="margin-top:8px">Adicionar</button></details>
+    <button class="pri" id="fvot" style="width:100%;margin-top:12px" ${est.defs.length ? '' : 'disabled'}>Fechar e abrir a votação</button></div>`;
+  }
+  if (f === 'votacao' || f === 'resultado') {
+    const r = est.resultado || { votos: {}, autores: {} };
+    h += `<div class="card"><p class="note" style="margin:0;text-align:center">A palavra é</p><div class="word">${esc(est.palavra)}</div>${f === 'votacao' ? `<p style="text-align:center;margin:0"><b id="cont">${contTxt()}</b></p>` : ''}
+    ${est.opcoes.map((o, i) => { const n = r.votos[o.id] || 0; return `<div class="op ${o.id === 'R' ? 'real' : ''}" style="cursor:default"><b>${String.fromCharCode(65 + i)}</b>${esc(o.txt)}<br><small class="note">${o.id === 'R' ? '✅ a verdadeira' + (f === 'votacao' ? ' (só você vê)' : '') : esc(r.autores[o.id] || '')} · ${n} voto${n === 1 ? '' : 's'}</small></div>` }).join('')}
+    ${f === 'votacao' ? `<button class="pri" id="fres" style="width:100%;margin-top:8px">Mostrar resultado</button><button class="lnk" id="fvolt">‹ voltar pra escrita</button>` : C.escolher ? '' : `<button class="pri" id="prox" style="width:100%;margin-top:8px">Escolher a próxima palavra</button>`}</div>`;
+  }
+  h += `<div class="card"><div class="row" style="flex-wrap:nowrap">${gfoto()}<div><b>${esc(est.nome)}</b><br><span class="note">código ${code}</span></div></div>
+  <div class="row" style="margin-top:12px"><a class="nwa" style="flex:1" target="_blank" href="https://wa.me/?text=${encodeURIComponent(`Bora jogar Dicionário no grupo "${est.nome}"! Entra aqui: ${link(code)}`)}">Mandar link no WhatsApp</a><button id="cop">Copiar link</button></div>
+  <h3 style="margin-top:16px">Na sala</h3><div id="gente">${gente()}</div></div>
+  <div class="card" id="plac">${placar()}</div>${f === 'resultado' && Object.keys(est.placar || {}).length ? '<button class="lnk" id="zerar">zerar placar</button>' : ''}`;
+  m.innerHTML = h; bindC(code, chave);
+}
+function escolha() {
+  const W = C.cand;
+  let h = `<div class="card"><b>${est.rodada ? 'Palavra da próxima rodada' : 'Escolha a primeira palavra'}</b>
+  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><button class="pri" id="dliv" style="flex:1">Ver dicionário</button><button class="pri" id="drol" style="flex:1">5 palavras aleatórias</button></div>
+  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="dq" placeholder="ou vá direto pra uma palavra" value="${esc(C.q)}"><button id="dir">Ir</button></div><p class="note" id="dmsg" style="margin:6px 0 0">${esc(C.titulo)}</p>`;
+  if (C.modo === 'livro' && C.livro) h += `<div class="dletras">${'ABCDEFGHIJLMNOPQRSTUVXZ'.split('').map(l => `<button data-letra="${l}">${l}</button>`).join('')}</div><button class="lnk" id="dant">‹ palavras antes</button><div style="border-top:1px solid var(--line)">${C.livro.itens.map(w => `<div class="dent ${W && W.palavra === w.palavra ? 'on' : ''}"><div><b>${esc(w.palavra)}</b>${w.classe ? ` <i>${esc(w.classe)}</i>` : ''}<br><span>${esc(w.def)}</span></div><button data-usarl="${w.id}">${W && W.palavra === w.palavra ? '✓' : 'Usar'}</button></div>`).join('')}</div><button id="dmais" style="width:100%;margin-top:8px">mais palavras ›</button>`;
+  if (C.modo === 'roleta') h += C.lista.map((w, i) => `<div class="card" style="background:var(--bg);margin:10px 0 0"><div class="word" style="font-size:28px;text-align:left">${esc(w.palavra)}</div><details><summary>ver definição</summary>${w.classe ? `<i>${esc(w.classe)}</i> ` : ''}${esc(w.def)}</details><button data-usar="${i}" style="margin-top:8px">${W && W.palavra === w.palavra ? '✓ escolhida' : 'Usar esta'}</button></div>`).join('');
+  h += `</div>`;
+  if (W) h += `<div class="card esc"><span class="note">Escolhida</span><div class="word" style="font-size:30px;text-align:left;margin:2px 0">${esc(W.palavra)}</div><details><summary>ver definição verdadeira</summary>${esc(W.def)}</details><button class="pri" id="comecar" style="width:100%;margin-top:10px">Começar a rodada ${est.rodada + 1}</button></div>`;
+  return h;
+}
+function bindC(code, chave) {
+  const cmd = async (tool, inp, b) => { if (b) b.disabled = true; try { est = await api(tool, Object.assign({ s: code, chave }, inp || {})); telaC(code, chave); } catch (e) { if (b) b.disabled = false; alert(e.message); } };
+  $('volta').onclick = () => ir('');
+  $('cop').onclick = async () => { try { await navigator.clipboard.writeText(link(code)); $('cop').textContent = 'Copiado ✓'; } catch (e) { prompt('Copie o link:', link(code)); } };
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on('fvot', e => cmd('dic_fase', { fase: 'votacao' }, e.target));
+  on('fres', e => cmd('dic_fase', { fase: 'resultado' }, e.target));
+  on('fvolt', e => cmd('dic_fase', { fase: 'escrita' }, e.target));
+  on('zerar', e => { if (confirm('Zerar o placar do grupo?')) cmd('dic_zerar', {}, e.target); });
+  on('prox', () => { C.escolher = true; telaC(code, chave); window.scrollTo(0, 0); });
+  on('aok', e => { const n = $('an').value.trim(), t = $('at').value.trim(); if (n && t) cmd('dic_add', { nome: n, txt: t }, e.target); });
+  m.querySelectorAll('[data-tirar]').forEach(b => b.onclick = () => cmd('dic_tirar', { id: b.dataset.tirar }, b));
+  // escolher a palavra
+  const msg = t => { const e = $('dmsg'); if (e) e.textContent = t; };
+  const livro = async (inp, modo) => {
+    msg('Abrindo o livro…');
+    try { const r = await api('dic_livro', inp); if (modo === 'mais') { C.livro.itens = C.livro.itens.concat(r.itens); C.livro.fim = r.fim; } else if (modo === 'antes') { C.livro.itens = r.itens.concat(C.livro.itens); C.livro.ini = r.ini; } else C.livro = r; C.modo = 'livro'; const it = C.livro.itens; C.titulo = it.length ? `Do "${it[0].palavra}" ao "${it[it.length - 1].palavra}"` : 'Não achei palavras aí.'; }
+    catch (e) { C.titulo = 'Erro: ' + e.message; }
+    telaC(code, chave);
+  };
+  on('dliv', () => { const L = 'abcdefghijlmnoprstuv'; livro({ de: L[Math.floor(Math.random() * L.length)] }); });
+  on('dir', () => { C.q = $('dq').value.trim(); if (C.q) livro({ de: C.q.toLowerCase() }); });
+  on('dmais', () => livro({ id: C.livro.fim }, 'mais'));
+  on('dant', () => livro({ id: C.livro.ini, dir: -1 }, 'antes'));
+  on('drol', async () => { msg('Sorteando…'); try { C.lista = await api('dic_rand', { n: 5 }); C.modo = 'roleta'; C.titulo = '5 palavras aleatórias'; } catch (e) { C.titulo = 'Erro: ' + e.message; } telaC(code, chave); });
+  m.querySelectorAll('[data-letra]').forEach(b => b.onclick = () => livro({ de: b.dataset.letra.toLowerCase() }));
+  m.querySelectorAll('[data-usarl]').forEach(b => b.onclick = () => { C.cand = C.livro.itens.find(w => String(w.id) === b.dataset.usarl); const y = window.scrollY; telaC(code, chave); window.scrollTo(0, y); });
+  m.querySelectorAll('[data-usar]').forEach(b => b.onclick = () => { C.cand = C.lista[+b.dataset.usar]; const y = window.scrollY; telaC(code, chave); window.scrollTo(0, y); });
+  on('comecar', async e => { const w = C.cand; e.target.disabled = true; try { est = await api('dic_nova', { s: code, chave, palavra: w.palavra, def: w.def }); Object.assign(C, { cand: null, modo: '', livro: null, lista: [], titulo: '', escolher: false }); telaC(code, chave); window.scrollTo(0, 0); } catch (x) { e.target.disabled = false; alert(x.message); } });
+}
+
+// ============ quem joga ============
+function jogar(code) {
+  para(); est = null; ult = ''; fotos = {}; avv = -1;
+  const eu = ls.get(PFX + 'eu_' + code, null);
+  m.innerHTML = '<p class="note">Abrindo o grupo…</p>';
+  api('dic_ver', { s: code, nome: eu ? eu.nome : '' }).then(async v => { est = v; await pegaFotos(code); if (eu) cicloJ(code, eu); else cadastro(code); }).catch(e => { m.innerHTML = `<div class="card">${erro(e.message)}<button id="volta">Voltar ao início</button></div>`; $('volta').onclick = () => ir(''); });
+}
+function cadastro(code, msg) {
+  para(); const eu = ls.get(PFX + 'eu_' + code, null), cor = (eu && eu.cor) || CORES[Math.floor(Math.random() * CORES.length)];
+  cab(est.nome, 'grupo ' + code);
+  m.innerHTML = `<div class="card"><div class="row" style="flex-wrap:nowrap">${gfoto()}<div>Chamaram você pro grupo<br><b style="font-size:20px">${esc(est.nome)}</b></div></div></div>
+  <div class="card"><h2>Quem é você?</h2>${msg ? erro(msg) : ''}
+  <label for="nome">Seu nome</label><input id="nome" maxlength="24" autocomplete="nickname" value="${esc(eu ? eu.nome : '')}">
+  <label>Sua cor</label><div class="cores" id="cores">${CORES.map(c => `<button type="button" data-c="${c}" class="${c === cor ? 'on' : ''}" style="background:${c}" aria-label="cor"></button>`).join('')}</div>
+  <label>Sua foto ou desenho</label><p class="note" style="margin:0">Suba uma foto, desenhe por cima com o dedo, ou só desenhe.</p>
+  <div class="pad"><canvas id="pad" width="480" height="480"></canvas></div>
+  <div class="row" style="justify-content:center"><button type="button" id="foto">Subir foto</button><button type="button" id="limpa">Limpar</button></div>
+  <input type="file" id="arq" accept="image/*" hidden>
+  <button class="pri" id="entrar" style="width:100%;margin-top:16px">Entrar no jogo</button></div>`;
+  const cv = $('pad'), x = cv.getContext('2d'); let corSel = cor, bg = null, traco = [], on = null;
+  const redesenha = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, 480, 480); if (bg) { const s = Math.max(480 / bg.width, 480 / bg.height), w = bg.width * s, h = bg.height * s; x.drawImage(bg, (480 - w) / 2, (480 - h) / 2, w, h); } x.lineCap = 'round'; x.lineJoin = 'round'; for (const t of traco) { x.strokeStyle = t.c; x.lineWidth = 14; x.beginPath(); t.p.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); if (t.p.length === 1) x.lineTo(t.p[0][0] + .1, t.p[0][1]); x.stroke(); } };
+  redesenha();
+  $('cores').onclick = e => { const b = e.target.closest('button'); if (!b) return; corSel = b.dataset.c; m.querySelectorAll('#cores button').forEach(y => y.classList.toggle('on', y === b)); };
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 480, (e.clientY - r.top) / r.height * 480]; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); on = { c: corSel, p: [pos(e)] }; traco.push(on); redesenha(); };
+  cv.onpointermove = e => { if (!on) return; on.p.push(pos(e)); redesenha(); }; cv.onpointerup = cv.onpointercancel = () => { on = null; };
+  $('limpa').onclick = () => { traco = []; bg = null; redesenha(); };
+  $('foto').onclick = () => $('arq').click();
+  $('arq').onchange = () => { const f = $('arq').files[0]; if (!f) return; const im = new Image(); im.onload = () => { bg = im; redesenha(); }; im.src = URL.createObjectURL(f); };
+  $('entrar').onclick = async () => {
+    const nome = $('nome').value.trim(); if (!nome) { $('nome').focus(); return; }
+    const foto = (bg || traco.length) ? reduzFoto(cv, 160, .72) : null, b = $('entrar'); b.disabled = true; b.textContent = 'Entrando…';
+    try { est = await api('dic_entrar', { s: code, nome, cor: corSel, foto }); const eu = { nome, cor: corSel }; ls.set(PFX + 'eu_' + code, eu); guardaMeu({ code, nome: est.nome }); if (foto) fotos[nome] = foto; avv = -1; cicloJ(code, eu); }
+    catch (e) { cadastro(code, e.message); }
+  };
+}
+let rascunho = '';
+function cicloJ(code, eu) {
+  const ciclo = async () => {
+    para();
+    try {
+      const v = await api('dic_ver', { s: code, nome: eu.nome }); const mudou = JSON.stringify(v) !== JSON.stringify(est); est = v; await pegaFotos(code);
+      if (chaveJ() !== ult) telaJ(code, eu); else if (mudou) { const g = $('gente'); if (g) g.innerHTML = gente(); const p = $('plac'); if (p) p.innerHTML = placar(); }
+    } catch (e) { m.innerHTML = `<div class="card">${erro(e.message)}</div>`; }
+    timer = setTimeout(ciclo, 3000);
+  };
+  ult = ''; ciclo();
+}
+const chaveJ = () => est ? [est.fase, est.rodada, est.palavra, est.meu && est.meu.txt, est.meuVoto].join('|') : '';
+function telaJ(code, eu) {
+  ult = chaveJ(); cab(est.nome, `grupo ${code}${est.rodada ? ' · rodada ' + est.rodada : ''}`);
+  const ta = $('def'); if (ta) rascunho = ta.value;
+  let h = `<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="flex:none">${av(eu.nome)}</div><div style="flex:1"><b>${esc(eu.nome)}</b><br><button class="lnk" id="trocar" style="min-height:28px;font-size:14px">trocar nome ou foto</button></div><button class="lnk" id="volta" style="font-size:14px">início</button></div></div>`;
+  if (est.fase === 'espera') h += `<div class="card" style="text-align:center"><p style="margin:8px 0">Você está no grupo <b>${esc(est.nome)}</b>.</p><p class="note">Esperando quem comanda escolher a palavra…</p></div>`;
+  else {
+    h += `<div class="card"><p class="note" style="margin:0;text-align:center">A palavra é</p><div class="word">${esc(est.palavra)}</div>`;
+    if (est.fase === 'escrita') h += `<label for="def">Invente uma definição que pareça de dicionário</label><textarea id="def" maxlength="400" placeholder="Ex.: Substantivo masculino. Utensílio usado para…">${esc(rascunho || (est.meu ? est.meu.txt : ''))}</textarea><button class="pri" id="enviar" style="width:100%;margin-top:10px">${est.meu ? 'Enviar de novo' : 'Enviar'}</button>${est.meu ? '<p class="note">✓ Sua definição chegou. Dá pra mudar até a votação abrir.</p>' : ''}`;
+    else if (est.fase === 'votacao') { const meuId = est.meu && est.meu.id; h += `<p style="margin:10px 0 0"><b>Qual é a verdadeira?</b> <span class="note">Toque pra votar${est.meuVoto ? ' (dá pra trocar)' : ''}.</span></p>` + est.opcoes.map((o, i) => o.id === meuId ? '' : `<button class="op ${est.meuVoto === o.id ? 'on' : ''}" data-id="${o.id}"><b>${String.fromCharCode(65 + i)}</b>${esc(o.txt)}</button>`).join('') + (est.meuVoto ? '<p class="note">✓ Voto registrado.</p>' : ''); }
+    else if (est.fase === 'resultado') { const r = est.resultado; h += est.opcoes.map(o => { const n = r.votos[o.id] || 0; return `<div class="op ${o.id === 'R' ? 'real' : ''}" style="cursor:default">${o.id === 'R' ? '✅ ' : ''}${esc(o.txt)}<br><small class="note">${o.id === 'R' ? 'A verdadeira' : esc(r.autores[o.id] || '')} · ${n} voto${n === 1 ? '' : 's'}</small></div>`; }).join(''); }
+    h += `</div>`;
+  }
+  h += `<div class="card"><h3>Na sala</h3><div id="gente">${gente()}</div></div><div class="card" id="plac">${placar()}</div>`;
+  m.innerHTML = h;
+  $('trocar').onclick = () => cadastro(code); $('volta').onclick = () => ir('');
+  const en = $('enviar'); if (en) en.onclick = async () => { const t = $('def').value.trim(); if (!t) return; en.disabled = true; en.textContent = 'Enviando…'; try { est = await api('dic_enviar', { s: code, nome: eu.nome, txt: t }); rascunho = ''; telaJ(code, eu); } catch (e) { en.disabled = false; en.textContent = 'Enviar'; alert(e.message); } };
+  m.querySelectorAll('.op[data-id]').forEach(b => b.onclick = async () => { b.disabled = true; try { est = await api('dic_votar', { s: code, nome: eu.nome, id: b.dataset.id }); telaJ(code, eu); } catch (e) { b.disabled = false; alert(e.message); } });
+}
+
+// ============ navegação ============
+function ir(h) { location.hash = h; }
+function rota() {
+  const h = location.hash.slice(1);
+  if (h === 'criar') criar(); else if (h === 'participar') participar(); else if (h === 'historico') historico();
+  else if (/^g=[A-Z]{4}$/.test(h)) comandar(h.slice(2)); else if (/^j=[A-Z]{4}$/.test(h)) jogar(h.slice(2));
+  else inicio();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', rota);
+if (DEMO) $('demo').hidden = false;
+const S0 = (Q.get('s') || '').toUpperCase().replace(/[^A-Z]/g, '');
+if (S0 && !location.hash) { history.replaceState(null, '', location.pathname + (DEMO ? '?demo' : '') + '#' + (ls.get(PFX + 'cmd_' + S0, null) ? 'g=' : 'j=') + S0); }
+rota();
+
+// ============ demonstração (sem servidor) ============
+function mock(tool, i) {
+  const PAL = [['abantesma', 's. m.', 'Fantasma, assombração.'], ['alcaçuz', 's. m.', 'Planta cuja raiz adocicada é usada em doces e remédios.'], ['alfarrábio', 's. m.', 'Livro antigo, muito usado ou de pouco valor.'], ['algaravia', 's. f.', 'Linguagem confusa, difícil de entender; falatório.'], ['almocreve', 's. m.', 'Quem conduz animais de carga; tropeiro.'], ['azáfama', 's. f.', 'Grande pressa; correria, lufa-lufa.'], ['bafafá', 's. m.', 'Confusão, tumulto, briga.'], ['balbúrdia', 's. f.', 'Desordem barulhenta; confusão.'], ['barafunda', 's. f.', 'Mistura desordenada de pessoas ou coisas.'], ['bruaca', 's. f.', 'Saco ou mala de couro para levar carga no lombo de animais.'], ['cafundó', 's. m.', 'Lugar muito afastado e de difícil acesso.'], ['calhamaço', 's. m.', 'Livro grande e volumoso.'], ['candonga', 's. f.', 'Contrabando; comércio ilegal.'], ['chinfrim', 'adj.', 'De pouco valor; reles, ordinário.'], ['ciciar', 'v.', 'Falar baixinho; sussurrar.'], ['coruscante', 'adj.', 'Que brilha intensamente; reluzente.'], ['dédalo', 's. m.', 'Labirinto; lugar de caminhos confusos.'], ['defenestrar', 'v.', 'Atirar alguém ou algo pela janela.'], ['empáfia', 's. f.', 'Orgulho vazio; arrogância.'], ['estapafúrdio', 'adj.', 'Extravagante, esquisito, disparatado.'], ['estrídulo', 'adj.', 'Que produz som agudo e penetrante.'], ['fanfarrão', 's. m.', 'Quem conta vantagens; valentão de palavras.'], ['filáucia', 's. f.', 'Presunção; amor-próprio exagerado.'], ['gambiarra', 's. f.', 'Improviso; extensão elétrica puxada de modo irregular.'], ['garrancho', 's. m.', 'Letra mal feita, difícil de ler.'], ['gáudio', 's. m.', 'Alegria, júbilo.'], ['idiossincrasia', 's. f.', 'Característica própria de cada pessoa.'], ['impávido', 'adj.', 'Que não tem medo; destemido.'], ['inefável', 'adj.', 'Que não se pode exprimir com palavras.'], ['jaez', 's. m.', 'Enfeite dos arreios do cavalo; tipo, qualidade.'], ['jeremiada', 's. f.', 'Lamentação exagerada e insistente.'], ['lhaneza', 's. f.', 'Franqueza, sinceridade, amabilidade no trato.'], ['lufa-lufa', 's. f.', 'Pressa, correria.'], ['mequetrefe', 's. m.', 'Pessoa intrometida; sujeito sem importância.'], ['mofino', 'adj.', 'Infeliz, desgraçado; mesquinho.'], ['muxoxo', 's. m.', 'Estalo com a língua em sinal de desdém ou enfado.'], ['nefelibata', 'adj.', 'Que vive nas nuvens; sonhador.'], ['obnubilar', 'v.', 'Escurecer; turvar o entendimento.'], ['opróbrio', 's. m.', 'Desonra, vergonha pública.'], ['pachorra', 's. f.', 'Falta de pressa; paciência, lentidão.'], ['pândega', 's. f.', 'Farra, festa animada.'], ['patuscada', 's. f.', 'Festança com comida e bebida.'], ['pechisbeque', 's. m.', 'Liga metálica que imita ouro; coisa falsa.'], ['peremptório', 'adj.', 'Decisivo, que não admite contestação.'], ['quiproquó', 's. m.', 'Confusão de uma coisa por outra; mal-entendido.'], ['rabugento', 'adj.', 'Mal-humorado, resmungão.'], ['rocambolesco', 'adj.', 'Cheio de peripécias complicadas.'], ['sapiência', 's. f.', 'Sabedoria.'], ['soçobrar', 'v.', 'Afundar, naufragar; fracassar.'], ['supimpa', 'adj.', 'Ótimo, excelente.'], ['tartamudo', 'adj.', 'Gago.'], ['tergiversar', 'v.', 'Fugir do assunto; usar evasivas.'], ['trapizonga', 's. f.', 'Coisa complicada; geringonça.'], ['ubíquo', 'adj.', 'Que está em toda parte.'], ['vicissitude', 's. f.', 'Mudança; revés, contratempo.'], ['xaropada', 's. f.', 'Coisa enfadonha, chata.'], ['zanzar', 'v.', 'Andar à toa, vagar.'], ['zarolho', 'adj.', 'Vesgo; que enxerga de um olho só.'], ['zunzunzum', 's. m.', 'Boato, falatório.']].map((p, k) => ({ id: k + 1, palavra: p[0], classe: p[1], def: p[2] }));
+  const BOT = [['Bia', '#2f5fb3', ['Pequeno vaso de barro usado para guardar sementes.', 'Dança de roda típica do interior.', 'Tipo de pássaro que canta ao entardecer.']], ['Téo', '#25633c', ['Ferramenta antiga de marceneiro.', 'Pessoa que acorda muito cedo.', 'Doce feito com casca de laranja.']], ['Lu', '#c0407a', ['Vento frio que sopra nas serras.', 'Peça de roupa usada em festas religiosas.', 'Nome popular de um peixe de rio.']]];
+  const sem = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (tool === 'dic_rand') return PAL.slice().sort(() => Math.random() - .5).slice(0, i.n || 5);
+  if (tool === 'dic_livro') { let ini; if (i.id) ini = i.dir === -1 ? Math.max(1, i.id - 20) : i.id; else { const k = PAL.findIndex(w => sem(w.palavra) >= sem(i.de || 'a')); ini = k < 0 ? PAL.length : k + 1; } const it = PAL.slice(ini - 1, ini - 1 + 20); return { itens: i.dir === -1 ? PAL.slice(ini - 1, i.id - 1) : it, ini, fim: ini + 20 }; }
+  const db = ls.get('dicdemo_db', {}), salva = () => ls.set('dicdemo_db', db);
+  if (tool === 'dic_criar') { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let k = 0; k < 4; k++) c += L[Math.floor(Math.random() * L.length)]; db[c] = { code: c, nome: i.nome, chave: 'demo' + c, criado: Date.now(), atualizado: Date.now(), foto: i.foto, rodada: 0, fase: 'espera', palavra: '', real: '', defs: [], votos: {}, placar: {}, ordem: [], prox: 1, jogadores: {}, avv: 1, palavras: [], fotos: {}, t: Date.now() }; salva(); return Object.assign(visao(db[c], null, true), { chave: 'demo' + c }); }
+  if (tool === 'dic_hist') return (i.codes || []).filter(c => db[c]).map(c => { const s = db[c]; return { code: c, nome: s.nome, foto: s.foto, atualizado: s.atualizado, rodada: s.rodada, placar: s.placar, palavras: s.palavras }; });
+  const s = db[String(i.s || '').toUpperCase()]; if (!s) throw new Error('Grupo não encontrado. Confira o código ou o link.');
+  // os jogadores de mentira entram, escrevem e votam sozinhos com o passar do tempo
+  const dt = (Date.now() - s.t) / 1000;
+  BOT.forEach(([n, cor, defs], k) => {
+    if (dt > 2 + k * 3 && !s.jogadores[n.toLowerCase()]) { s.jogadores[n.toLowerCase()] = { nome: n, cor, f: false }; }
+    if (s.fase === 'escrita' && dt > 5 + k * 4 && !s.defs.some(d => d.nome === n)) s.defs.push({ id: 'd' + (s.prox++), nome: n, txt: defs[(s.rodada + k) % defs.length] });
+    if (s.fase === 'votacao' && dt > 3 + k * 3 && !s.votos[n]) { const op = s.ordem.filter(id => (s.defs.find(d => d.id === id) || {}).nome !== n); s.votos[n] = op[Math.floor(Math.random() * op.length)]; }
+  });
+  const fim = r => { s.atualizado = Date.now(); salva(); return r; };
+  const nome = String(i.nome || '').trim();
+  if (tool === 'dic_ver') return fim(visao(s, nome, false));
+  if (tool === 'dic_fotos') { const o = Object.assign({}, s.fotos); if (s.foto) o.__grupo = s.foto; return o; }
+  if (/^dic_(estado|add|tirar|fase|nova|zerar)$/.test(tool)) {
+    if (i.chave !== s.chave) throw new Error('Só quem criou o grupo pode comandar.');
+    if (tool === 'dic_add') { if (!s.jogadores[nome.toLowerCase()]) s.jogadores[nome.toLowerCase()] = { nome, cor: '#7a6250', f: false }; s.defs.push({ id: 'd' + (s.prox++), nome, txt: i.txt }); }
+    if (tool === 'dic_tirar') s.defs = s.defs.filter(d => d.id !== i.id);
+    if (tool === 'dic_fase') { s.t = Date.now(); if (i.fase === 'votacao') { s.ordem = s.defs.map(d => d.id).concat(['R']).sort(() => Math.random() - .5); s.votos = {}; s.fase = 'votacao'; } else if (i.fase === 'resultado') { s.defs.forEach(d => { if (!(d.nome in s.placar)) s.placar[d.nome] = 0; }); Object.entries(s.votos).forEach(([n, id]) => { if (!(n in s.placar)) s.placar[n] = 0; if (id === 'R') s.placar[n] += 2; else { const d = s.defs.find(x => x.id === id); if (d && d.nome !== n) s.placar[d.nome] = (s.placar[d.nome] || 0) + 1; } }); s.fase = 'resultado'; } else { s.fase = 'escrita'; s.votos = {}; } }
+    if (tool === 'dic_nova') { s.t = Date.now(); s.rodada++; s.fase = 'escrita'; s.palavra = i.palavra; s.real = i.def; s.defs = []; s.votos = {}; s.ordem = []; s.palavras.push(i.palavra); }
+    if (tool === 'dic_zerar') s.placar = {};
+    return fim(visao(s, null, true));
+  }
+  if (!nome) throw new Error('Escreve seu nome.');
+  if (tool === 'dic_entrar') { const k = nome.toLowerCase(); s.jogadores[k] = { nome, cor: i.cor, f: !!i.foto }; if (i.foto) { s.fotos[nome] = i.foto; s.avv++; } }
+  if (tool === 'dic_enviar') { if (s.fase !== 'escrita') throw new Error('As definições já foram fechadas.'); const d = s.defs.find(x => x.nome.toLowerCase() === nome.toLowerCase()); if (d) d.txt = i.txt; else s.defs.push({ id: 'd' + (s.prox++), nome, txt: i.txt }); }
+  if (tool === 'dic_votar') { if (s.fase !== 'votacao') throw new Error('A votação não está aberta.'); s.votos[nome] = i.id; }
+  return fim(visao(s, nome, false));
+  function visao(s, nome, tudo) {
+    const v = { code: s.code, nome: s.nome, rodada: s.rodada, fase: s.fase, palavra: s.palavra, placar: s.placar, enviaram: s.defs.map(d => d.nome), votaram: Object.keys(s.votos), jogadores: Object.values(s.jogadores), avv: s.avv };
+    if (nome) { const mm = s.defs.find(d => d.nome.toLowerCase() === nome.toLowerCase()); v.meu = mm ? { id: mm.id, txt: mm.txt } : null; v.meuVoto = s.votos[nome] || null; }
+    if (s.fase === 'votacao' || s.fase === 'resultado') v.opcoes = s.ordem.map(id => ({ id, txt: id === 'R' ? s.real : (s.defs.find(d => d.id === id) || {}).txt }));
+    if (s.fase === 'resultado' || tudo) { const cont = {}; Object.values(s.votos).forEach(id => cont[id] = (cont[id] || 0) + 1); v.resultado = { real: s.real, votos: cont, autores: Object.fromEntries(s.defs.map(d => [d.id, d.nome])) }; }
+    if (tudo) v.defs = s.defs;
+    return JSON.parse(JSON.stringify(v));
+  }
+}
