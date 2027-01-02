@@ -78,7 +78,7 @@ function verdade() { const r = est.resultado || {}; return `<p class="tit" style
 // ============ início ============
 function inicio() {
   para(); est = null; cab('', '');
-  m.innerHTML = `<div class="abre"><img src="icone-192.png" alt=""><h2>Dicionário</h2><p>uma palavra verdadeira.<br>o resto é mentira.</p></div><div class="hub" style="margin-top:26px"><button id="bcriar">Criar jogo</button><button id="bpart">Participar</button><button id="bhist">Histórico</button></div>
+  m.innerHTML = `<div class="abre"><img src="icone-jogo.png" alt=""><h2>Dicionário</h2><p>uma palavra verdadeira.<br>o resto é mentira.</p></div><div class="hub" style="margin-top:26px"><button id="bcriar">Criar jogo</button><button id="bpart">Participar</button><button id="bhist">Histórico</button></div>
   <p class="note" style="margin-top:18px">A cada rodada uma pessoa da roda escolhe a palavra e comanda; a vez passa no sentido anti-horário. As outras inventa uma definição no próprio celular, e todo mundo tenta achar a verdadeira. Acertar vale 2 pontos; cada pessoa que cai na sua definição inventada vale 1; se ninguém acertar, quem comandou ganha 3.</p>`;
   $('bcriar').onclick = () => ir('criar'); $('bpart').onclick = () => ir('participar'); $('bhist').onclick = () => ir('historico');
 }
